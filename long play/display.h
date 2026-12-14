@@ -229,6 +229,30 @@ static void header(void* canvas, u32 used) {
     text(canvas, neg ? 362 : 380, 12, buf, ink, 3);
 }
 
+static void track_rows(void* canvas, int focus) {
+    for (int r = 0; r < ROWS; ++r) {
+        int row = window + r, ix = side_nth(cur_side, row), y = 47 + 23*r;
+        int here = pose == PLAYING && ix == play_index;
+        int chosen = row == focus;
+        char title[NAME+1];
+        if (ix < 0) title[0] = 0;
+        else if (song[ix].name[0]) marquee(title, title+NAME+1, song[ix].name, NAME_VIS, chosen || here);
+        else put_u(title, title+NAME+1, row + 1);
+        op1f_text(document, title_id[r], title, 134);
+        if (ix < 0 || !canvas) continue;
+        char clock[12];
+        format_clock(clock, song[ix].frames, 0);
+        text(canvas, 410, y, clock, ASH);
+        if (chosen) {
+            op1f_paint_box(canvas, 245, y, 2, 14, HONEY);
+            op1f_paint_box(canvas, 245, y, 6, 2, HONEY);
+            op1f_paint_box(canvas, 245, y+12, 6, 2, HONEY);
+        }
+        if (here) for (int i = 0; i < 6; ++i)
+            op1f_paint_box(canvas, 255+i, y+1+i, 1, 12-2*i, HONEY);
+    }
+}
+
 static void dress(void* canvas) {
     int n = side_count(cur_side);
     u32 used = side_used(cur_side);
@@ -239,33 +263,14 @@ static void dress(void* canvas) {
     if (window > max_first) window = max_first;
     if (window < 0) window = 0;
     mechanics(n, used);
-    if (!canvas) return;
+    if (!canvas) { track_rows(0, focus); return; }
     if (help_held) { paint_help(canvas); return; }
     if (ui == UI_NAME) paint_name(canvas);
     else if (ui != UI_MAIN) panel(canvas);
     else {
         header(canvas, used);
         buttons(canvas);
-        for (int r = 0; r < ROWS; ++r) {
-            int row = window + r, ix = side_nth(cur_side, row), y = 47 + 23*r;
-            char title[NAME+1] = {}, clock[12];
-            if (ix >= 0) {
-                int here = pose == PLAYING && ix == play_index;
-                int chosen = row == focus;
-                if (song[ix].name[0]) marquee(title, title+NAME+1, song[ix].name, NAME_VIS, chosen || here);
-                else put_u(title, title+NAME+1, row + 1);
-                format_clock(clock, song[ix].frames, 0);
-                text(canvas, 410, y, clock, ASH);
-                if (chosen) {
-                    op1f_paint_box(canvas, 245, y, 2, 14, HONEY);
-                    op1f_paint_box(canvas, 245, y, 6, 2, HONEY);
-                    op1f_paint_box(canvas, 245, y+12, 6, 2, HONEY);
-                }
-                if (here) for (int i = 0; i < 6; ++i)
-                    op1f_paint_box(canvas, 255+i, y+1+i, 1, 12-2*i, HONEY);
-            }
-            op1f_text(document, title_id[r], title, 134);
-        }
+        track_rows(canvas, focus);
         if (rec_armed || rec_on) {
             char mode[12];
             record_mode(mode);

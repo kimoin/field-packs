@@ -4,7 +4,7 @@ For installation, see the [long play page](long%20play/README.md). For the contr
 
 ## Reproduce the pack
 
-You'll need Git, Python 3 and a checkout of [open-field](https://github.com/LaP0573/open-field) next to this repository. Follow its [build instructions](https://github.com/LaP0573/open-field/blob/main/docs/build.md) to install open-xy and the Blackfin toolchain in `../open-field/open-xy/`. Version 137 used open-xy `f10f6bdc`. No firmware image is needed to build.
+You'll need Git, Python 3 and a checkout of [open-field](https://github.com/LaP0573/open-field) next to this repository. Follow its [build instructions](https://github.com/LaP0573/open-field/blob/main/docs/build.md) to install open-xy and the Blackfin toolchain in `../open-field/open-xy/`. Version 138 used open-xy `f10f6bdc`. No firmware image is needed to build.
 
 From the root of this repository:
 
@@ -48,6 +48,7 @@ Only the display thread opens and streams WAV files. Takes and imports append to
 
 Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/emulator/docs/emulator.md) with the matching `base.pack` and the new `long play.pack` in `user/pk/`. Use disposable recordings. Startup can remove WAVs not in the index.
 
+- Capture frames with `--frames 5` when opening from Settings, holding COM and tapping COM to return. With the arm at rest and short titles, the first Long Play frame should match the settled page pixel for pixel. No controls should appear on the previous screen.
 - Browse while playing. Only the bracket should move. Switch songs, cancel a drop with Stop, cue by hand and leave the page during playback.
 - Play two consecutive cuts. Listen for a silent one-second gap with the needle down. Check the runout and that a flip waits for the platter to stop. Check frame timing during travel.
 - Record manually, pause, resume and play on another page. Try auto with a sharp first note. Inspect the saved stereo WAV for its attack, duration and sample rate.

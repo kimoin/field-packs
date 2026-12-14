@@ -21,7 +21,7 @@ op1f_card_long_play_level:
 .global op1f_card_long_play
 .type op1f_card_long_play, STT_OBJECT
 op1f_card_long_play:
-    .long 0x44524143, 64, 6, 137
+    .long 0x44524143, 64, 6, 138
     .ascii "long play"
     .fill 7, 1, 0
     .long long_play_frame

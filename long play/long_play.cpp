@@ -147,7 +147,7 @@ static volatile u32 com_down, com_fired, com_at, com_wait, com_tap;
 static int com_quick, page_shown;
 
 static void* document;
-static u32 asked, open_later, loaded, dirty, drop_wait, said_version, said_stage;
+static u32 asked, opening, loaded, dirty, drop_wait, said_version, said_stage;
 static int window;
 static int ui, ask;
 static char edit_text[NAME + 1];
@@ -1575,51 +1575,47 @@ static void step_rec(const Op1fFrame* now) {
     if (wrote >= max_take) arm(NEXT_FLUSH);
 }
 
+extern "C" void long_play_open(void) OP1F_NAMED("long_play_open");
+extern "C" void long_play_open(void) {
+    opening = 1;
+    if (document) op1f_page_open(&op1f_card_long_play, document);
+}
+
 extern "C" void long_play_frame(const Op1fFrame* now) OP1F_NAMED("long_play_frame");
 extern "C" void long_play_frame(const Op1fFrame* now) {
     if (now->bytes < 40) return;
     if (!said_version) {
         said_version = 1;
-        op1f_log(3, LOG_FILE, 1, "long play: version 137");
+        op1f_log(3, LOG_FILE, 1, "long play: version 138");
     }
     if (!ring) ring = op1f_memory(&op1f_card_long_play, ASK_RING);
     if (!asked) {
         asked = 1;
         document = op1f_picture(&op1f_card_long_play, "long-play.svg");
-        if (document) bind_face();
-        else op1f_log(3, LOG_FILE, 15, "long play: no picture");
+        if (document) {
+            bind_face();
+            if (opening) long_play_open();
+        } else op1f_log(3, LOG_FILE, 15, "long play: no picture");
     }
-    if (open_later && document) {
-        op1f_page_open(&op1f_card_long_play, document);
-        open_later = 0;
-    }
-    int shown = now->page == &op1f_card_long_play;
+    const int shown = now->page == &op1f_card_long_play;
     if (com_down && !com_fired && op1f_ms() - com_at >= (u32)HOLD_MS) {
         com_fired = 1;
         if (shown) {
             op1f_page_close(&op1f_card_long_play);
-            shown = 0;
             com_quick = 0;
             op1f_log(3, LOG_FILE, 24, "long play: com album");
-        } else if (now->screen == (u32)OUTPUT && document) {
-            op1f_page_open(&op1f_card_long_play, document);
-            shown = 1;
-            com_quick = 1;
-            op1f_log(3, LOG_FILE, 23, "long play: com quick");
         } else com_wait = 1;
     }
     if (com_wait && !com_down && op1f_ms() - com_at > 2000u) com_wait = 0;
     if (com_wait && !shown && now->screen == (u32)OUTPUT && document) {
         com_wait = 0;
-        op1f_page_open(&op1f_card_long_play, document);
-        shown = 1;
+        long_play_open();
         com_quick = 1;
         op1f_log(3, LOG_FILE, 23, "long play: com quick");
     }
-    if (com_tap && document && !shown) {
+    if (com_tap && document && !shown && !opening) {
         com_tap = 0;
-        op1f_page_open(&op1f_card_long_play, document);
-        shown = 1;
+        long_play_open();
         op1f_log(3, LOG_FILE, 25, "long play: com tap");
     }
     if (!loaded && !now->disk && phase == PH_OFF) {
@@ -1684,7 +1680,10 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     page_shown = shown;
     if (document) {
         deck_anim();
-        if (shown) dress(now->canvas);
+        // The base draws the SVG before our callback. Prepare it on request,
+        // but the canvas still belongs to the previous page until shown.
+        if (shown || opening) dress(shown ? now->canvas : 0);
+        opening = 0;
     }
 }
 
@@ -1852,10 +1851,4 @@ extern "C" void long_play_process(const Op1fBlock* now) {
         if (use < n) missed += n - use;
         publish(&play_r, rd + use);
     }
-}
-
-extern "C" void long_play_open(void) OP1F_NAMED("long_play_open");
-extern "C" void long_play_open(void) {
-    if (document) op1f_page_open(&op1f_card_long_play, document);
-    else open_later = 1;
 }

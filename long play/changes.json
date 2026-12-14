@@ -1,6 +1,12 @@
 {
   "changes": [
     {
+      "version": 138,
+      "items": [
+        "The record, titles and controls now appear together when you open long play from COM or Settings."
+      ]
+    },
+    {
       "version": 137,
       "items": [
         "See the whole record, six songs and the time on one page. Side A has a blue label, side B a green one.",
