@@ -1,6 +1,12 @@
 {
   "changes": [
     {
+      "version": 141,
+      "items": [
+        "After a trip to the synth or another page, holding COM on the turntable returns to the regular album again."
+      ]
+    },
+    {
       "version": 140,
       "items": [
         "Only the selected song's title scrolls. Long titles move smoothly once, then return to the start. Pick another song and come back to read the title again.",

@@ -152,8 +152,7 @@ struct PlaybackState {
     int add_kind, add_run, add_wide, add_ch_n;
     u32 add_frames, add_done, add_id, add_note_at;
     volatile u32 shift_held, help_held;
-    volatile u32 com_down, com_fired, com_at, com_wait, com_tap;
-    int com_quick, page_shown;
+    volatile u32 com_down, com_fired, com_at, com_wait, com_quick;
     void* document;
     u32 asked, opening, loaded, dirty, drop_wait, said_version, said_stage;
     int window;
@@ -1597,7 +1596,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     if (now->bytes < 40) return;
     if (!lp.said_version) {
         lp.said_version = 1;
-        op1f_log(3, LOG_FILE, 1, "long play: version 140");
+        op1f_log(3, LOG_FILE, 1, "long play: version 141");
     }
     if (!lp.ring) lp.ring = op1f_memory(&op1f_card_long_play, ASK_RING);
     if (!lp.asked) {
@@ -1617,17 +1616,15 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
             op1f_log(3, LOG_FILE, 24, "long play: com album");
         } else lp.com_wait = 1;
     }
-    if (lp.com_wait && !lp.com_down && op1f_ms() - lp.com_at > 2000u) lp.com_wait = 0;
-    if (lp.com_wait && !shown && now->screen == (u32)OUTPUT && lp.document) {
+    if (lp.com_wait && (shown || (!lp.com_down && op1f_ms() - lp.com_at > 2000u))) lp.com_wait = 0;
+    if (lp.com_wait && now->screen == (u32)OUTPUT && lp.document) {
         lp.com_wait = 0;
-        long_play_open();
+        // Keep COM's page attached to the album, not whichever instrument
+        // was active when the shortcut was pressed. Settings opens normally.
+        lp.opening = 1;
+        if (!op1f_page_show(&op1f_card_long_play, lp.document, OP1F_PAGE_STAYS)) long_play_open();
         lp.com_quick = 1;
         op1f_log(3, LOG_FILE, 23, "long play: com quick");
-    }
-    if (lp.com_tap && lp.document && !shown && !lp.opening) {
-        lp.com_tap = 0;
-        long_play_open();
-        op1f_log(3, LOG_FILE, 25, "long play: com tap");
     }
     if (!lp.loaded && !now->disk && lp.phase == PH_OFF) {
         if (load_index()) { sweep(); write_listing(); }
@@ -1688,7 +1685,6 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     if (lp.dirty && !now->disk && lp.phase != PH_REC) {
         if (save_index()) lp.dirty = 0;
     }
-    lp.page_shown = shown;
     if (lp.document) {
         deck_anim();
         // The base draws the SVG before our callback. Prepare it on request,
@@ -1703,11 +1699,8 @@ extern "C" int long_play_input(const Op1fInput* e) {
     if (e->bytes < 40) return 0;
     if (e->what == (u32)OP1F_UP) {
         if (e->key == (u32)KEY_COM) {
-            int tap = lp.com_down && !lp.com_fired;
             lp.com_down = 0;
-            if (tap && lp.com_quick && !lp.page_shown) lp.com_tap = 1;
-            if (e->mine || lp.com_quick) return 1;
-            return 0;
+            return e->mine ? 1 : 0;
         }
         if (e->key == (u32)KEY_PRESS_RED) {
             if (lp.red_down && !lp.red_fired) ++lp.red_short;
@@ -1724,18 +1717,23 @@ extern "C" int long_play_input(const Op1fInput* e) {
     }
     if ((e->what == (u32)OP1F_DOWN || e->what == (u32)OP1F_DOWN_SHIFT) && e->key == (u32)KEY_COM) {
         if (e->shift || e->what == (u32)OP1F_DOWN_SHIFT || lp.shift_held) return 0;
-        lp.com_down = 1;
-        lp.com_fired = 0;
         lp.com_at = op1f_ms();
-        if (e->mine || lp.com_quick) return 1;
-        return OP1F_SEEN;
+        if (lp.com_quick && !e->mine) {
+            // Let stock COM select the album. If the base dropped the waiting
+            // page (e.g. on an instrument change), restore it there.
+            lp.com_wait = 1;
+            return 0;
+        }
+        lp.com_fired = 0;
+        lp.com_down = 1;
+        return e->mine ? 1 : OP1F_SEEN;
     }
     if (!e->mine) return 0;
     if (e->what == (u32)OP1F_DOWN || e->what == (u32)OP1F_DOWN_SHIFT) {
         u32 key = e->key;
         int elsewhere = key == 1u || key == 21u || key == 43u || (key >= 2u && key <= 5u) || (key >= 16u && key <= 20u) || (key >= 45u && key <= 47u);
         if (elsewhere) {
-            op1f_page_close(&op1f_card_long_play);
+            if (!lp.com_quick || key < 2u || key > 5u) op1f_page_close(&op1f_card_long_play);
             return 0;
         }
     }
