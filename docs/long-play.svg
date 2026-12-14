@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="336" viewBox="0 0 480 224" role="img" aria-labelledby="title desc">
+  <title id="title">long play · side A</title>
+  <desc id="desc">A turntable with a blue label. The triangle marks Sun on Tape, the song playing. The bracket picks North Pier without interrupting the music.</desc>
+  <rect width="480" height="224" rx="6" fill="#000"/>
+  <g transform="translate(97 105)">
+    <circle r="94" fill="#090b10" stroke="#51565c" stroke-width="1.5"/>
+    <circle r="90" fill="#24262c"/>
+    <path fill="#373b43" d="M-77-46Q-64-69-37-82L0 0ZM77 46Q64 69 37 82L0 0Z"/>
+    <g fill="none" stroke="#090b10" stroke-width="2">
+      <circle r="84"/>
+      <circle r="76"/>
+      <circle r="70"/>
+      <circle r="61"/>
+      <circle r="55"/>
+      <circle r="45" fill="#111319"/>
+      <circle r="83" stroke="#f1c465"/>
+      <path d="M-68-17Q-72 0-68 17" stroke="#f1c465" stroke-width="4"/>
+    </g>
+    <circle r="34" fill="#101216" stroke="#424750"/>
+    <circle r="30" fill="#5e9cc9"/>
+    <g transform="rotate(21)">
+      <path fill="#f4ebd7" d="M-28-3C-24-36 24-36 28-3Z"/>
+      <path fill="none" stroke="#101216" stroke-width="2.5" d="M-7-7L0-23 7-7M-4-13H4M-20 8H20M-16 12H16M-10 16H10"/>
+      <circle cy="24" r="2" fill="#f4ebd7"/>
+    </g>
+    <circle r="3" fill="#c7c4b9" stroke="#000" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke="#686971" stroke-width="2">
+    <path d="M190 39C192 64 231 58 220 26M188 43L184 44M191 49L188 51M196 54L194 57M202 131H220V124"/>
+    <path stroke="#c7c4b9" stroke-width="3" d="M228 113V127"/>
+    <circle cx="228" cy="127" r="4" fill="#f4ebd7" stroke="none"/>
+    <g transform="rotate(25 207 37)">
+      <path stroke="#08090b" stroke-width="9" d="M207 12V123C207 143 226 138 216 165L207 187"/>
+      <path stroke="#f4ebd7" stroke-width="5" d="M207 12V123C207 143 226 138 216 165L207 187"/>
+      <path fill="#c8c6ba" stroke="none" d="M197 8H217V22H197Z"/>
+      <path stroke="#24262c" d="M198 12H216M198 17H216"/>
+      <path stroke="#f4ebd7" d="M212 176L226 182"/>
+      <path fill="#f4ebd7" stroke="#090b10" d="M208 166L221 171 213 189 210 191 202 188 201 184Z"/>
+      <path stroke="#24262c" d="M210 171L208 177M216 173L214 179"/>
+      <path stroke="#f1c465" stroke-width="3" d="M204 181L214 185"/>
+    </g>
+    <circle cx="207" cy="37" r="12" fill="#000" stroke="#f4ebd7"/>
+    <circle cx="207" cy="37" r="7" fill="#c8c6ba" stroke="none"/>
+    <path stroke="#24262c" d="M204 40L210 34"/>
+  </g>
+  <g font-family="monospace" font-size="18" fill="#f1c465">
+    <text x="246" y="32" font-size="27" fill="#5e9cc9">a</text>
+    <text x="272" y="31">02</text>
+    <text x="468" y="32" text-anchor="end" font-size="27">-03:53</text>
+    <path d="M255 71L262 78 255 85Z"/>
+    <path d="M251 117H246V130H251" fill="none" stroke="#f1c465" stroke-width="2"/>
+    <g font-family="sans-serif" font-size="17" fill="#f4ebd7">
+      <text x="266" y="61">EARLY TRAIN</text>
+      <text x="266" y="84">SUN ON TAPE</text>
+      <text x="266" y="107">RHUBARB</text>
+      <text x="266" y="130">NORTH PIER</text>
+      <text x="266" y="153">INBETWEEN</text>
+      <text x="266" y="176">NIGHT FERRY</text>
+    </g>
+    <g fill="#9aa3ad" text-anchor="end">
+      <text x="468" y="61">02:43</text>
+      <text x="468" y="84">03:54</text>
+      <text x="468" y="107">01:58</text>
+      <text x="468" y="130">04:09</text>
+      <text x="468" y="153">02:35</text>
+      <text x="468" y="176">04:44</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="60" y="216" fill="#5e9cc9">stop</text>
+      <text x="180" y="216">play</text>
+      <text x="300" y="216" fill="#f4ebd7">lift</text>
+      <text x="420" y="216" fill="#ff5535">time</text>
+    </g>
+  </g>
+</svg>

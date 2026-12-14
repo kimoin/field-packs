@@ -1,0 +1,16 @@
+# What a build makes.
+/out/
+/out-*/
+/build/
+__pycache__/
+*.pyc
+
+# Firmware never goes into this repository, in any form.
+*.ldr
+*.tfw
+*.bin
+*.raw
+*.img
+logs/
+
+.DS_Store

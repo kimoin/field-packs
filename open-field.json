@@ -1,0 +1,9 @@
+{
+  "about": "What of open-field this pack is built with, and nothing else of it: its tools, its linker scripts and the headers named below, at this commit. build.py takes them from a checkout's history. The headers are the base's: what a pack includes to use a card's levels, and the small gate for log lines.",
+  "repository": "https://github.com/LaP0573/open-field",
+  "commit": "a5d46203dd5187777137c0f19181d7e1fa56fecb",
+  "headers": [
+    "module/build_r6e_card.h"
+  ],
+  "packs": ["long play"]
+}

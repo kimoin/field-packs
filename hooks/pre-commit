@@ -1,0 +1,10 @@
+#!/bin/sh
+# A commit is refused unless open-field's publication check answers 0 for the tree as it would be committed.
+# Switch it on once in a clone:   git config core.hooksPath hooks
+# hooks/commit_check.py says which local settings the check needs.
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
+  PY=python3
+else
+  PY=python
+fi
+exec "$PY" -I -B hooks/commit_check.py

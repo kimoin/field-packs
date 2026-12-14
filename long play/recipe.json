@@ -1,0 +1,66 @@
+{
+  "about": "Two 25:00 sides beside the stock album. Each song is a WAV in the pack folder, so disk mode can copy it off. Blue stops, yellow picks and starts, white cues the needle, red arms a recording. Hold red to set normal or auto and try the level before the take starts. PACKS in the settings opens the page. It needs the base and changes no place of the firmware.",
+  "name": "long play",
+  "version": 137,
+  "interface": 1,
+  "build": "long_play",
+  "sources": [
+    "long play/long_play.cpp",
+    "long play/long_play_card.s",
+    "long play/long_play_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    {
+      "name": "long-play.svg",
+      "file": "long play/long-play.svg.make"
+    }
+  ],
+  "card": {
+    "level": 6,
+    "frame": "long_play_frame",
+    "pick": null,
+    "pictures": true,
+    "input": "long_play_input",
+    "folders": [
+      {}
+    ],
+    "asks": [
+      {
+        "kind": "memory",
+        "name": "ring",
+        "bytes": 262144,
+        "align": 32
+      },
+      {
+        "kind": "stage",
+        "name": "hear",
+        "point": "master_out",
+        "cycles": 20000,
+        "listens": false,
+        "memory": "ring",
+        "process": "long_play_process"
+      },
+      {
+        "kind": "options",
+        "name": "long-play",
+        "changed": null,
+        "open": "long_play_open",
+        "options": [
+          {
+            "name": "page",
+            "choices": null,
+            "first": true,
+            "category": "packs"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}
