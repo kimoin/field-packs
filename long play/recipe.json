@@ -1,7 +1,7 @@
 {
   "about": "Two 25:00 sides beside the stock album. Each song is a WAV in the pack folder, so disk mode can copy it off. Blue stops, yellow picks and starts, white cues the needle, red arms a recording. Hold red to set normal or auto and try the level before the take starts. PACKS in the settings opens the page. It needs the base and changes no place of the firmware.",
   "name": "long play",
-  "version": 138,
+  "version": 140,
   "interface": 1,
   "build": "long_play",
   "sources": [

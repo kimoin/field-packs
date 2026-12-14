@@ -9,21 +9,33 @@ enum Ink {
 static const unsigned inks[] = {DENIM, HONEY, IVORY, POPPY};
 enum Part { BLUE, GREEN, A, B, PRINT, ARM_BAR, HEAD, LEVER, BLANK, LAID, SOUND, RECORDING, TICK, BANDS };
 static void* part[BANDS + ROWS + 1];
-static const char* const title_id[] = {"n0","n1","n2","n3","n4","n5"};
+static const char title_id[][3] = {"n0","n1","n2","n3","n4","n5"};
+enum { TITLE_WIDTH = 134 };
+
+static __attribute__((noinline)) void set_title(int r, const char* name, int width = TITLE_WIDTH) {
+    op1f_text(lp.document, title_id[r], name, width);
+}
 
 static void bind_face(void) {
-    static const char* const ids[] = {
+    static const char ids[][6] = {
         "blue","green","a","b","print","arm","head","lever","blank","laid","sound","cut","tick",
         "r0","r1","r2","r3","r4","r5","r6"
     };
-    static_assert(sizeof ids == sizeof part, "one name per part");
-    for (int i = 0; i < BANDS + ROWS + 1; ++i) part[i] = op1f_node(document, ids[i]);
-    for (int i = 0; i < ROWS; ++i) op1f_text(document, title_id[i], "", 134);
+    static_assert(sizeof ids / sizeof ids[0] == sizeof part / sizeof part[0], "one name per part");
+    for (int i = 0; i < BANDS + ROWS + 1; ++i) part[i] = op1f_node(lp.document, ids[i]);
+    for (int i = 0; i < ROWS; ++i) set_title(i, "");
+}
+
+static void matrix(void* node, int c, int s, int dx, int dy) {
+    int m[9];
+    m[0] = c; m[1] = s; m[2] = 0;
+    m[3] = -s; m[4] = c; m[5] = 0;
+    m[6] = dx; m[7] = dy; m[8] = 1024;
+    op1f_move(node, m);
 }
 
 static void transform(int id, int c, int s, int x, int y) {
-    int m[9] = {c, s, 0, -s, c, 0, x*(1024-c) + y*s, y*(1024-c) - x*s, 1024};
-    op1f_move(part[id], m);
+    matrix(part[id], c, s, x*(1024-c) + y*s, y*(1024-c) - x*s);
 }
 
 static void rotate(int id, int angle, int x, int y) {
@@ -42,8 +54,8 @@ static void ring_at(int id, int r) {
 
 static void mechanics(int n, u32 used) {
     static int side = -1, count = -1, last_arm = -1, height = -1, handle = -1;
-    if (side != cur_side || count != n) {
-        side = cur_side; count = n;
+    if (side != lp.cur_side || count != n) {
+        side = lp.cur_side; count = n;
         for (int i = BLUE; i <= B; ++i) op1f_show(part[i], (i & 1) == side);
         // Keep the pressing still while the list scrolls. Sample boundaries
         // across the entire side when there are more cuts than ring nodes.
@@ -53,18 +65,18 @@ static void mechanics(int n, u32 used) {
             ring_at(BANDS+r, ix < 0 ? -1 : radius_at(side_origin(ix)));
         }
     }
-    int pos = cue_at < 0 ? OUTER : radius_at(cue_at);
-    int writing = pose == CUT;
-    int ix = side_nth(side, pick);
-    int preview = ix >= 0 && !rec_armed && (pose == REST || (pose == PLAYING && ix != play_index) ||
-        (destination == SONG && (pose == MOVE || pose == HOVER || pose == LIFT || pose == SPIN)));
+    int pos = lp.cue_at < 0 ? OUTER : radius_at(lp.cue_at);
+    int writing = lp.pose == CUT;
+    int ix = side_nth(side, lp.pick);
+    int preview = ix >= 0 && !lp.rec_armed && (lp.pose == REST || (lp.pose == PLAYING && ix != lp.play_index) ||
+        (lp.destination == SONG && (lp.pose == MOVE || lp.pose == HOVER || lp.pose == LIFT || lp.pose == SPIN)));
     int edge = radius_at(used);
     if (used && edge > OUTER-3*16) edge = OUTER-3*16;
     ring_at(BLANK, writing && pos < edge ? pos : edge);
     ring_at(LAID, writing ? radius_at(used) : -1);
-    ring_at(SOUND, pose == PLAYING || pose == GAP ? pos : -1);
+    ring_at(SOUND, lp.pose == PLAYING || lp.pose == GAP ? pos : -1);
     ring_at(RECORDING, writing ? pos : -1);
-    ring_at(TICK, preview ? radius_at(side_origin(ix)) : pose == CUE && cue_at >= 0 ? pos : -1);
+    ring_at(TICK, preview ? radius_at(side_origin(ix)) : lp.pose == CUE && lp.cue_at >= 0 ? pos : -1);
     rotate(PRINT, deck.angle, CX, CY);
     if (last_arm != deck.arm || height != deck.height) {
         int s, c;
@@ -96,12 +108,12 @@ static void strip(void* canvas, const char* a, const char* b, const char* c, con
 }
 
 static void buttons(void* canvas) {
-    static const char* const captions[] = {
+    static const char captions[][7] = {
         "", "flip", "stop", "add", "next", "play", "lift", "drop", "arm", "time",
         "level", "keep", "pause", "resume", "back", "cut"
     };
-    if (shift_held && !side_pending) {
-        if (pose == REST && side_count(cur_side)) strip(canvas, "name", "", "", "delete");
+    if (lp.shift_held && !lp.side_pending) {
+        if (lp.pose == REST && side_count(lp.cur_side)) strip(canvas, "name", "", "", "delete");
         return;
     }
     key_map();
@@ -109,8 +121,8 @@ static void buttons(void* canvas) {
 }
 
 static void paint_help(void* canvas) {
-    static const char* const tap[] = {"stop","play","lift","arm"};
-    static const char* const turn[] = {"","select","10 sec","trigger"};
+    static const char tap[][5] = {"stop","play","lift","arm"};
+    static const char turn[][8] = {"","select","10 sec","trigger"};
     op1f_paint_box(canvas, 0, 0, 480, 224, BLACK);
     text(canvas, 159, 12, "long play", IVORY, 3);
     for (int i = 0; i < 4; ++i) {
@@ -131,15 +143,15 @@ static void paint_help(void* canvas) {
 }
 
 static void meter(void* canvas, int y) {
-    int w = meter_hold >= METER_FS ? 216 : (meter_hold * 216) >> 10;
+    int w = lp.meter_hold >= METER_FS ? 216 : (lp.meter_hold * 216) >> 10;
     op1f_paint_box(canvas, 250, y, 216, 6, WAX);
     if (w) op1f_paint_box(canvas, 250, y, w, 6, POPPY);
-    if (rec_auto) op1f_paint_box(canvas, 250 + ((TRIG_PEAK[rec_level]*216)>>10), y-3, 2, 12, HONEY);
+    if (lp.rec_auto) op1f_paint_box(canvas, 250 + ((TRIG_PEAK[lp.rec_level]*216)>>10), y-3, 2, 12, HONEY);
 }
 
 static void record_mode(char* str) {
-    char* p = put_s(str, str+12, rec_auto ? "auto " : "normal");
-    if (rec_auto) put_u(p, str+12, rec_level);
+    char* p = put_s(str, str+12, lp.rec_auto ? "auto " : "normal");
+    if (lp.rec_auto) put_u(p, str+12, lp.rec_level);
 }
 
 static void paint_name(void* canvas) {
@@ -147,34 +159,34 @@ static void paint_name(void* canvas) {
     for (int i = 0; i < NAME; ++i) {
         char one[2] = {edit_text[i], 0};
         int x = 48 + i*12;
-        text(canvas, x, 29, one, i == edit_at ? HONEY : IVORY);
-        if (i == edit_at || one[0] == ' ') op1f_paint_box(canvas, x, 47, 9, 2, i == edit_at ? HONEY : WAX);
+        text(canvas, x, 29, one, i == lp.edit_at ? HONEY : IVORY);
+        if (i == lp.edit_at || one[0] == ' ') op1f_paint_box(canvas, x, 47, 9, 2, i == lp.edit_at ? HONEY : WAX);
     }
-    char one[2] = {edit_text[edit_at], 0};
+    char one[2] = {edit_text[lp.edit_at], 0};
     if (*one == ' ') op1f_paint_box(canvas, 219, 110, 42, 6, HONEY);
-    else text(canvas, 220, 75, one, edit_on ? HONEY : IVORY, 8);
-    centre(canvas, 240, 161, edit_on ? "turn letter / press next" : "turn cursor / press edit", ASH);
+    else text(canvas, 220, 75, one, lp.edit_on ? HONEY : IVORY, 8);
+    centre(canvas, 240, 161, lp.edit_on ? "turn letter / press next" : "turn cursor / press edit", ASH);
     strip(canvas, "save", "cancel", "", "");
 }
 
 static void panel(void* canvas) {
     op1f_paint_box(canvas, 240, 0, 240, 200, BLACK);
-    if (ui == UI_LEVEL) {
+    if (lp.ui == UI_LEVEL) {
         char mode[12];
         record_mode(mode);
         text(canvas, 250, 21, "trigger", ASH);
         text(canvas, 250, 55, mode, POPPY, 3);
         for (int i = 0; i < 8; ++i)
-            op1f_paint_box(canvas, 250+i*28, 99, 20, 9, rec_auto && i <= rec_level ? POPPY : WAX);
+            op1f_paint_box(canvas, 250+i*28, 99, 20, 9, lp.rec_auto && i <= lp.rec_level ? POPPY : WAX);
         meter(canvas, 134);
         text(canvas, 250, 163, "turn red to set", ASH);
         strip(canvas, "back", "", "", "done");
-    } else if (ui == UI_ADD) {
-        text(canvas, 250, 43, cur_side ? "add to b" : "add to a", IVORY, 3);
-        if (add_run) {
+    } else if (lp.ui == UI_ADD) {
+        text(canvas, 250, 43, lp.cur_side ? "add to b" : "add to a", IVORY, 3);
+        if (lp.add_run) {
             text(canvas, 250, 97, "copying", HONEY);
             op1f_paint_box(canvas, 250, 126, 216, 3, WAX);
-            int w = (int)divu((add_done >> 5)*216, (add_frames >> 5)+1);
+            int w = (int)divu((lp.add_done >> 5)*216, (lp.add_frames >> 5)+1);
             if (w) op1f_paint_box(canvas, 250, 126, w, 3, HONEY);
         } else {
             text(canvas, 250, 95, "lifted cut or", ASH);
@@ -183,7 +195,7 @@ static void panel(void* canvas) {
         }
     } else {
         char name[NAME+1];
-        marquee(name, name+NAME+1, song[sel].name, 18, 1);
+        marquee(name, name+NAME+1, song[lp.sel].name, 18, 1);
         text(canvas, 250, 44, "delete?", POPPY, 3);
         text(canvas, 250, 96, name, IVORY);
         text(canvas, 250, 123, "cannot undo", ASH);
@@ -192,25 +204,25 @@ static void panel(void* canvas) {
 }
 
 static void header(void* canvas, u32 used) {
-    static const char* const states[] = {
+    static const char states[][7] = {
         "free","spin","lift","move","hover","drop","cue","","gap","runout","end","return","rest","lower","rec"
     };
     char buf[12];
-    const char* status = states[pose];
+    const char* status = states[lp.pose];
     u32 value = used < SIDE ? SIDE-used : 0;
     unsigned ink = IVORY;
     int neg = 0;
-    if (side_pending) status = "flip";
-    else if (pose == CUT || rec_on) {
-        status = rec_paused ? "hold" : "rec";
+    if (lp.side_pending) status = "flip";
+    else if (lp.pose == CUT || lp.rec_on) {
+        status = lp.rec_paused ? "hold" : "rec";
         value = captured();
         ink = POPPY;
-    } else if (pose == CUE && rec_armed) { status = "arm"; ink = POPPY; }
-    else if (pose == PLAYING || (cue_at >= 0 && !rec_armed && destination != HOME &&
-             (pose == CUE || pose == SPIN || pose == MOVE || pose == HOVER || pose == DROP || pose == LIFT))) {
-        int nth = pose == PLAYING ? nth_of(play_index) : nth_at(cur_side, cue_at);
-        int ix = side_nth(cur_side, nth);
-        if (pose == PLAYING) {
+    } else if (lp.pose == CUE && lp.rec_armed) { status = "arm"; ink = POPPY; }
+    else if (lp.pose == PLAYING || (lp.cue_at >= 0 && !lp.rec_armed && lp.destination != HOME &&
+             (lp.pose == CUE || lp.pose == SPIN || lp.pose == MOVE || lp.pose == HOVER || lp.pose == DROP || lp.pose == LIFT))) {
+        int nth = lp.pose == PLAYING ? nth_of(lp.play_index) : nth_at(lp.cur_side, lp.cue_at);
+        int ix = side_nth(lp.cur_side, nth);
+        if (lp.pose == PLAYING) {
             ink = HONEY;
             buf[0] = '0' + (int)divu(nth+1,10);
             buf[1] = '0' + (int)modu(nth+1,10);
@@ -218,27 +230,82 @@ static void header(void* canvas, u32 used) {
             status = buf;
         }
         if (ix >= 0) {
-            u32 into = (u32)cue_at - side_origin(ix);
-            neg = !elapsed_time;
+            u32 into = (u32)lp.cue_at - side_origin(ix);
+            neg = !lp.elapsed_time;
             value = neg ? song[ix].frames - into + 44099 : into;
-        } else value = cue_at;
-    } else if (pose == GAP || pose == RUNOUT || pose == DWELL) value = 0;
-    text(canvas, 247, 12, cur_side ? "b" : "a", cur_side ? MINT : DENIM, 3);
+        } else value = lp.cue_at;
+    } else if (lp.pose == GAP || lp.pose == RUNOUT || lp.pose == DWELL) value = 0;
+    text(canvas, 247, 12, lp.cur_side ? "b" : "a", lp.cur_side ? MINT : DENIM, 3);
     text(canvas, 273, 16, status, ink);
     format_clock(buf, value, neg);
     text(canvas, neg ? 362 : 380, 12, buf, ink, 3);
 }
 
+// A selection gets one pass. Keep the native text inside the black gutter
+// by dropping a leading glyph only once it's entirely outside the window.
+static void title_offset(int r, int pixels) {
+    matrix(op1f_text_node(lp.document, title_id[r]), 1024, 0, -pixels*1024, 0);
+}
+
 static void track_rows(void* canvas, int focus) {
+    int selected = side_nth(lp.cur_side, focus);
+    int id = selected < 0 ? -1 : song[selected].id;
+    int active = selected < 0 ? 0 : focus-lp.window+1;
+    // The canvas is one frame behind the SVG. Clip the previous selection
+    // before painting the bracket, play marker and time over it.
+    if (canvas && lp.title_row && lp.title_width > TITLE_WIDTH) {
+        int y = 44+23*(lp.title_row-1);
+        op1f_paint_box(canvas, 240, y, 26, 20, BLACK);
+        op1f_paint_box(canvas, 402, y, 78, 20, BLACK);
+    }
+    if (lp.title_track_id != id || lp.title_row != active) {
+        if (lp.title_row) {
+            title_offset(lp.title_row-1, 0);
+            set_title(lp.title_row-1, "");
+        }
+        lp.title_track_id = id;
+        lp.title_row = active;
+        lp.title_start = lp.title_trim = lp.title_width = 0;
+        lp.title_at = op1f_ms();
+    }
     for (int r = 0; r < ROWS; ++r) {
-        int row = window + r, ix = side_nth(cur_side, row), y = 47 + 23*r;
-        int here = pose == PLAYING && ix == play_index;
+        int row = lp.window + r, ix = side_nth(lp.cur_side, row), y = 47 + 23*r;
+        int here = lp.pose == PLAYING && ix == lp.play_index;
         int chosen = row == focus;
-        char title[NAME+1];
-        if (ix < 0) title[0] = 0;
-        else if (song[ix].name[0]) marquee(title, title+NAME+1, song[ix].name, NAME_VIS, chosen || here);
-        else put_u(title, title+NAME+1, row + 1);
-        op1f_text(document, title_id[r], title, 134);
+        char number[12];
+        const char* title = ix < 0 ? "" : song[ix].name;
+        if (ix >= 0 && !title[0]) {
+            put_u(number, number+12, row + 1);
+            title = number;
+        }
+        const char* key = title_id[r];
+        if (chosen && ix >= 0) {
+            if (!lp.title_width) {
+                // A width change alone doesn't invalidate the base's text cache.
+                set_title(r, "");
+                set_title(r, title, 480);
+                lp.title_width = op1f_text_width(lp.document, key);
+            }
+            int span = lp.title_width - TITLE_WIDTH;
+            if (span > 0) {
+                int step = (int)((op1f_ms()-lp.title_at) >> 5) - 32;
+                if (step > span + 50) {
+                    lp.title_start = lp.title_trim = 0;
+                    lp.title_width = -1;
+                    title_offset(r, 0);
+                    set_title(r, "");
+                } else if (step > 0) {
+                    int x = step > span ? span : step;
+                    while (x - lp.title_trim >= 20 && title[lp.title_start]) {
+                        set_title(r, title + ++lp.title_start, 480);
+                        lp.title_trim = lp.title_width - op1f_text_width(lp.document, key);
+                    }
+                    title_offset(r, x - lp.title_trim);
+                }
+            }
+            title += lp.title_start;
+        }
+        set_title(r, title, chosen && lp.title_width > TITLE_WIDTH ? 480 : TITLE_WIDTH);
         if (ix < 0 || !canvas) continue;
         char clock[12];
         format_clock(clock, song[ix].frames, 0);
@@ -254,35 +321,35 @@ static void track_rows(void* canvas, int focus) {
 }
 
 static void dress(void* canvas) {
-    int n = side_count(cur_side);
-    u32 used = side_used(cur_side);
-    int focus = rec_armed || rec_on ? n : pick;
-    if (focus < window) window = focus;
-    if (focus >= window + ROWS) window = focus - ROWS + 1;
+    int n = side_count(lp.cur_side);
+    u32 used = side_used(lp.cur_side);
+    int focus = lp.rec_armed || lp.rec_on ? n : lp.pick;
+    if (focus < lp.window) lp.window = focus;
+    if (focus >= lp.window + ROWS) lp.window = focus - ROWS + 1;
     int max_first = n + (focus == n ? 1 : 0) - ROWS;
-    if (window > max_first) window = max_first;
-    if (window < 0) window = 0;
+    if (lp.window > max_first) lp.window = max_first;
+    if (lp.window < 0) lp.window = 0;
     mechanics(n, used);
     if (!canvas) { track_rows(0, focus); return; }
-    if (help_held) { paint_help(canvas); return; }
-    if (ui == UI_NAME) paint_name(canvas);
-    else if (ui != UI_MAIN) panel(canvas);
+    if (lp.help_held) { paint_help(canvas); return; }
+    if (lp.ui == UI_NAME) paint_name(canvas);
+    else if (lp.ui != UI_MAIN) panel(canvas);
     else {
         header(canvas, used);
         buttons(canvas);
         track_rows(canvas, focus);
-        if (rec_armed || rec_on) {
+        if (lp.rec_armed || lp.rec_on) {
             char mode[12];
             record_mode(mode);
-            text(canvas, 250, 47 + (n-window)*23, rec_on ? rec_paused ? "paused" : "recording" : mode, POPPY);
-            if (!rec_on && rec_auto) meter(canvas, 185);
+            text(canvas, 250, 47 + (n-lp.window)*23, lp.rec_on ? lp.rec_paused ? "paused" : "recording" : mode, POPPY);
+            if (!lp.rec_on && lp.rec_auto) meter(canvas, 185);
         } else if (!n) {
             text(canvas, 250, 77, "blank side", IVORY);
             text(canvas, 250, 105, "t2 to add a cut", ASH);
             text(canvas, 250, 128, "red to arm", ASH);
         }
     }
-    if (add_note[0] && op1f_ms() - add_note_at < 2500u) {
+    if (add_note[0] && op1f_ms() - lp.add_note_at < 2500u) {
         op1f_paint_box(canvas, 240, 148, 240, 40, BLACK);
         text(canvas, 250, 159, add_note, POPPY);
     }

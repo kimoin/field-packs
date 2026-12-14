@@ -9,7 +9,7 @@
 .global op1f_art_long_play
 .type op1f_art_long_play, STT_OBJECT
 op1f_art_long_play:
-    .long 0x31545241, 1, 3927, 138
+    .long 0x31545241, 1, 3927, 140
     .ascii "long play"
     .fill 7, 1, 0
 .global op1f_art_long_play_path

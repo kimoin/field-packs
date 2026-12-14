@@ -41,6 +41,8 @@ The gold bracket picks a song. A short gold mark on the record shows where it st
 
 The little triangle points to the song you hear. Turn `ochre` while it plays: the bracket moves, the triangle stays put. You can look through the rest of the side without missing a beat.
 
+If the title in the bracket is too long to fit, it waits a second, scrolls once and returns to the start. Turn `ochre` away and back to read it again.
+
 - `T2` says **next** if there's another cut, or **play** if you've picked a different one. Press it to send the arm there now.
 - `T3` lifts the needle and holds your place.
 - `T4` switches between time left in the song (a minus sign) and time played.

@@ -8,7 +8,7 @@ A two-sided record player for the **OP-1 field**. Record a live set, bring over 
 
 ## Install
 
-Version **138** · **66,571 bytes** · OP-1 field OS **1.7.3** · built and tested with [open-field 0.51](https://lap0573.github.io/open-field/) (base 77).
+Version **140** · **40,103 bytes** · OP-1 field OS **1.7.3** · built and tested with [open-field 0.51](https://lap0573.github.io/open-field/) (base 77).
 
 1. Back up your music. You'll need open-field and its `base.pack` installed first. The original firmware alone can't run packs.
 2. Open [long play.pack](../long%20play.pack) and choose **Download raw file**. In USB disk mode, copy it into **packs**, next to **base.pack**. If you're updating, replace the old copy.
