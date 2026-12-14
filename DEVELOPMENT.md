@@ -1,6 +1,6 @@
-# Building long play
+# Building field packs
 
-For installation, see the [README](README.md). For the controls, see the [manual](manual.md). Long play is a level-6 open-field card with its own page, one `master_out` stage and one memory request. It patches no firmware sites.
+For installation, see the [long play page](long%20play/README.md). For the controls, see its [manual](long%20play/manual.md). Long play is a level-6 open-field card with its own page, one `master_out` stage and one memory request. It patches no firmware sites.
 
 ## Reproduce the pack
 
@@ -18,7 +18,7 @@ The build checks the generated files and compares the resulting pack with both [
 
 ## Source layout
 
-The [long play](long%20play/) directory holds the pack. Edit `recipe.json` for the card and `profile.json` for the OS target. The two `.s` files are generated. The [firmware interface reference](firmware-interfaces.md) is generated from the source bindings and [their descriptions](firmware-interfaces.json).
+Each pack has a directory named in [open-field.json](open-field.json). [long play](long%20play/) is the first. Its manual, release notes, and screen drawing live in that directory; its finished pack file stays at the repository root, where the build compares it. Edit `recipe.json` for the card and `profile.json` for the OS target. The two `.s` files are generated. The [firmware interface reference](firmware-interfaces.md) is generated from the source bindings and [their descriptions](firmware-interfaces.json).
 
 ## Display
 
@@ -55,7 +55,7 @@ Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/
 
 ## Preparing a release
 
-For changes to the binary, increase the version in `long play/recipe.json` and the startup log in `long_play.cpp`. Update [changes.json](changes.json) with the player-facing changes and check the manual against the [open-field manual format](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md#a-manual).
+For changes to the binary, increase the version in `long play/recipe.json` and the startup log in `long_play.cpp`. Update [long play/changes.json](long%20play/changes.json) with the player-facing changes and check the manual against the [open-field manual format](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md#a-manual).
 
 ```sh
 python3 -I build.py --open-field ../open-field --make --out out-generate
@@ -67,4 +67,4 @@ python3 -I build.py --open-field ../open-field --out out-check
 
 Before committing, configure the [publication hook](hooks/commit_check.py) with `git config core.hooksPath hooks` and the local paths listed in its header. It runs open-field's [strict publication check](https://github.com/LaP0573/open-field/blob/main/docs/checking.md) against the staged tree. The check needs your own OS and bootloader records and display folder. Keep them, device logs and emulator disks outside this repository.
 
-For an open-field catalog entry, the pack, manual and release notes are `long play.pack`, `manual.md` and `changes.json` at the repository root. See the [catalog guide](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md) for the listing process.
+For an open-field catalog entry, point the repository at this one. Long play's files are `long play.pack`, `long play/manual.md`, and `long play/changes.json`. See the [catalog guide](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md) for the listing process.
