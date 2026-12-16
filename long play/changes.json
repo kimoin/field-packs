@@ -2,12 +2,14 @@
   "changes": [
     {
       "version": 141,
+      "date": "2026-12-15",
       "items": [
         "After a trip to the synth or another page, holding COM on the turntable returns to the regular album again."
       ]
     },
     {
       "version": 140,
+      "date": "2026-12-14",
       "items": [
         "Only the selected song's title scrolls. Long titles move smoothly once, then return to the start. Pick another song and come back to read the title again.",
         "The pack is now 40 KB, down from 66 KB."
@@ -15,12 +17,14 @@
     },
     {
       "version": 138,
+      "date": "2026-12-14",
       "items": [
         "The record, titles and controls now appear together when you open long play from COM or Settings."
       ]
     },
     {
       "version": 137,
+      "date": "2026-12-14",
       "items": [
         "See the whole record, six songs and the time on one page. Side A has a blue label, side B a green one.",
         "Browse with the ochre knob while a song plays. The bracket moves with you; the triangle stays on the song you hear.",
