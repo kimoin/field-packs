@@ -113,7 +113,8 @@ static void buttons(void* canvas) {
         "level", "keep", "pause", "resume", "back", "cut"
     };
     if (lp.shift_held && !lp.side_pending) {
-        if (lp.pose == REST && side_count(lp.cur_side)) strip(canvas, "name", "", "", "delete");
+        if (lp.pose == REST && side_count(lp.cur_side))
+            strip(canvas, "name", "", lp.cur_side ? "to a" : "to b", "delete");
         return;
     }
     key_map();
@@ -139,7 +140,8 @@ static void paint_help(void* canvas) {
     }
     centre(canvas, 60, 145, "hold flip", ASH);
     centre(canvas, 420, 145, "hold level", ASH);
-    centre(canvas, 240, 188, "shift at rest: name / delete", ASH);
+    centre(canvas, 240, 188, lp.cur_side ? "shift at rest: name / to a / delete"
+                                      : "shift at rest: name / to b / delete", ASH);
 }
 
 static void meter(void* canvas, int y) {

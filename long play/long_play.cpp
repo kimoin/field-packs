@@ -1114,6 +1114,61 @@ static void say_add(const char* s) {
     op1f_log(3, LOG_FILE, 41, "long play: %s", add_note);
 }
 
+// Grey while shift: walk the cut along this side. One array swap per step.
+static void move_on_side(int steps) {
+    int n = side_count(lp.cur_side);
+    if (n < 2 || !steps) return;
+    while (steps) {
+        int dir = steps > 0 ? 1 : -1;
+        int to = lp.pick + dir;
+        if (to < 0 || to >= n) break;
+        int a = side_nth(lp.cur_side, lp.pick);
+        int b = side_nth(lp.cur_side, to);
+        Track tmp;
+        if (a < 0 || b < 0) break;
+        copy_track(&tmp, &song[a]);
+        copy_track(&song[a], &song[b]);
+        copy_track(&song[b], &tmp);
+        lp.pick = to;
+        steps -= dir;
+    }
+    lp.sel = side_nth(lp.cur_side, lp.pick);
+    lp.dirty = 1;
+}
+
+// Shift+T3: flip the cut onto the other side at the end, when it fits.
+static void toss_side(void) {
+    int n = side_count(lp.cur_side);
+    int ix, other, dest;
+    Track t;
+    if (!n || lp.pick < 0 || lp.pick >= n) return;
+    ix = side_nth(lp.cur_side, lp.pick);
+    if (ix < 0) return;
+    other = lp.cur_side ^ 1;
+    {
+        u32 used = side_used(other);
+        if (used >= (u32)SIDE || song[ix].frames > (u32)SIDE - used) {
+            say_add("no room");
+            return;
+        }
+    }
+    copy_track(&t, &song[ix]);
+    t.side = (u8)other;
+    remove_at(ix);
+    if (lp.holding) {
+        if (lp.held_index == ix) lp.holding = 0;
+        else if (lp.held_index > ix) lp.held_index--;
+    }
+    dest = side_slot(other);
+    insert_at(dest, &t);
+    lp.cur_side = other;
+    lp.sel = dest;
+    lp.pick = nth_of(dest);
+    if (lp.pick < 0) lp.pick = 0;
+    lp.dirty = 1;
+    op1f_log(3, LOG_FILE, 44, "long play: tossed %u to %c", t.id, other ? 'B' : 'A');
+}
+
 static void add_stop(int keep) {
     char leaf[LEAF];
     int i = 0;
@@ -1596,7 +1651,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     if (now->bytes < 40) return;
     if (!lp.said_version) {
         lp.said_version = 1;
-        op1f_log(3, LOG_FILE, 1, "long play: version 141");
+        op1f_log(3, LOG_FILE, 1, "long play: version 142");
     }
     if (!lp.ring) lp.ring = op1f_memory(&op1f_card_long_play, ASK_RING);
     if (!lp.asked) {

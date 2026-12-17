@@ -285,6 +285,15 @@ static void controls(int key, int rename, int del, int stop, int yellow, int whi
         else begin_name();
         return;
     }
+    if (lp.shift_held && lp.pose == REST) {
+        if (n && turn) move_on_side(turn);
+        if (n && key == 3) toss_side();
+        if (n && (choose || arrow)) {
+            int ix = lp.pick + (arrow ? arrow : choose);
+            lp.pick = ix < 0 ? 0 : ix >= n ? n - 1 : ix;
+        }
+        return;
+    }
     if (lp.shift_held && key) return;
     if (lp.rec_armed && !lp.rec_on && level) rec_mode_turn(level);
     int hand = lp.pose == CUE || ((lp.pose == MOVE || lp.pose == HOVER) && lp.destination == HAND);

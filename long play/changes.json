@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "version": 142,
+      "date": "2026-12-17",
+      "items": [
+        "At rest, hold shift and turn grey to reorder a cut on this side. Shift and T3, labelled to a or to b, sends it to the end of the other side when it fits."
+      ]
+    },
+    {
       "version": 141,
       "date": "2026-12-15",
       "items": [

@@ -2,8 +2,8 @@
  "about": "What a build of this repository gives: the size and the SHA-256 of each pack file. build.py holds its results and the files at the top to these, and its option --update writes them anew after a change that is meant to change a pack.",
  "files": {
   "long play.pack": {
-   "bytes": 40051,
-   "sha256": "afe023e75af8df8f82e34c65de5c1f1eff125d37e793170c15ff1fcefed8f517"
+   "bytes": 41015,
+   "sha256": "848d0977083a454d0c67ba0ceb9b0f8e0201e0c50f8acf7bce721b5111c92908"
   }
  }
 }

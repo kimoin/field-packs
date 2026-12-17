@@ -120,6 +120,18 @@ Listening works differently. The record takes the place of the live mix. Leaving
 
 The name goes on the WAV file too. Use up to 32 letters, digits, spaces or hyphens. If you see **name not saved**, try a name you haven't used on either side.
 
+## Move a cut
+
+`shift` + turn `grey`
+
+With the arm home, pick the cut with `ochre`. Hold `shift` and turn `grey` to move it earlier or later on this side. The bracket and the gold mark follow it. The playing order is the groove, so the cut sits where you leave it.
+
+## Send a cut to the other side
+
+`shift` + `T3`
+
+With the arm home, pick the cut and hold `shift`. `T3` reads **to b** on side A and **to a** on side B. Press it. The cut goes to the end of that side when there is room. The record flips with it and the bracket stays on the cut. If it will not fit, the cut stays put and the screen says **no room**.
+
 ## Take a cut off
 
 `shift` + `T4`
