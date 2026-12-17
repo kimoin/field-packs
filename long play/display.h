@@ -107,11 +107,12 @@ static void strip(void* canvas, const char* a, const char* b, const char* c, con
     }
 }
 
+static const char captions[][7] = {
+    "", "flip", "stop", "add", "next", "play", "up", "down", "arm", "time",
+    "level", "keep", "pause", "resume", "down", "cut"
+};
+
 static void buttons(void* canvas) {
-    static const char captions[][7] = {
-        "", "flip", "stop", "add", "next", "play", "lift", "drop", "arm", "time",
-        "level", "keep", "pause", "resume", "back", "cut"
-    };
     if (lp.shift_held && !lp.side_pending) {
         if (lp.pose == REST && side_count(lp.cur_side))
             strip(canvas, "name", "", lp.cur_side ? "to a" : "to b", "delete");
@@ -122,7 +123,7 @@ static void buttons(void* canvas) {
 }
 
 static void paint_help(void* canvas) {
-    static const char tap[][5] = {"stop","play","lift","arm"};
+    static const char tap[][5] = {"stop","play","up","arm"};
     static const char turn[][8] = {"","select","10 sec","trigger"};
     op1f_paint_box(canvas, 0, 0, 480, 224, BLACK);
     text(canvas, 159, 12, "long play", IVORY, 3);
@@ -199,7 +200,7 @@ static void panel(void* canvas) {
         } else {
             text(canvas, 250, 95, "lifted cut or", ASH);
             text(canvas, 250, 119, "stock album side", ASH);
-            strip(canvas, "cut", "album a", "album b", "back");
+            strip(canvas, "drop", "album a", "album b", "back");
         }
     } else {
         char name[NAME+1];
@@ -213,7 +214,7 @@ static void panel(void* canvas) {
 
 static void header(void* canvas, u32 used) {
     static const char states[][7] = {
-        "free","spin","lift","move","hover","drop","cue","","gap","runout","end","return","rest","lower","rec"
+        "free","spin","up","move","hover","down","cue","","gap","runout","end","return","rest","lower","rec"
     };
     char buf[12];
     const char* status = states[lp.pose];

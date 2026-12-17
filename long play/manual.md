@@ -2,7 +2,7 @@
 
 Make a record on your OP-1 field. You have **25 minutes on each side** and room for **48 cuts** between the two. A cut is one song, one take or a piece of tape. Your regular album stays where it is.
 
-![Side A at rest: the arm in its cradle, the blue label, and flip, add, lift and arm along the bottom](manual/home.png)
+![Side A at rest: the arm in its cradle, the blue label, and flip, add, up and arm along the bottom](manual/home.png)
 
 ## Put the record on
 
@@ -20,17 +20,19 @@ hold `help`
 
 - `blue` press to stop, hold to turn the record over
 - `ochre` turn to pick a cut, press to play it
-- `grey` press to lift the needle, turn to move it, press to lower it
+- `grey` press for **up**, turn to move the needle, press **down** to lower it onto the music
 - `orange` press to arm a take, hold at rest to try the trigger
 
-The four words along the bottom belong to `T1`, `T2`, `T3` and `T4`, from left to right. They change as you play. When the arm is home they read **flip**, **add**, **lift**, **arm**.
+The four words along the bottom belong to `T1`, `T2`, `T3` and `T4`, from left to right. They change as you play. When the arm is home they read **flip**, **add**, **up**, **arm**.
+
+Hold `shift` there and they read **name**, **to b** (or **to a** on side B), and **delete**. Turn `grey` while `shift` is held to move the picked cut earlier or later on this side. Press **to a** or **to b** to send it to the end of the other side when it fits.
 
 ## Bring a song over
 
 `T2`
 
 1. Pick the side you want to put the song on. With the arm at rest, press `T2`. The screen says **add to a** or **add to b**.
-2. Press `T1` for the last cut you lifted on tape, `T2` for side A of the regular album or `T3` for side B. `T4` takes you back without choosing.
+2. Press `T1`. It reads **drop**, and it takes the tape you lifted. `T2` is side A of the regular album, `T3` is side B. `T4` takes you back without choosing.
 3. Stay here while **copying** shows. When the list comes back, the new cut is picked. Press `play` to hear it.
 
 A whole album side comes over as one cut. If you lifted several tape tracks together, you get one stereo mix. The copy goes after the last song. The source stays as it was.
@@ -48,9 +50,9 @@ The little triangle points to the song you hear. Turn `ochre` while it plays: th
 If the title in the bracket is too long to fit, it waits a second, scrolls once and returns to the start. Turn `ochre` away and back to read it again.
 
 - `T2` says **next** if there's another cut, or **play** if you've picked a different one. Press it to send the arm there now.
-- `T3` lifts the needle and holds your place.
+- `T3` says **up**. It lifts the needle and holds your place.
 - `T4` switches between time left in the song (a minus sign) and time played.
-- `T1` or `stop` sends the arm home, even halfway through a drop.
+- `T1` or `stop` sends the arm home, even halfway through lowering the needle.
 
 > Picking a song doesn't queue it. Leave the arm alone and it plays the side in order, with a second of quiet between songs. Use the arrow keys to change cuts straight away.
 
@@ -58,15 +60,15 @@ If the title in the bracket is too long to fit, it waits a second, scrolls once 
 
 press `grey` then turn `grey` then press `grey`
 
-1. Lift the needle. The music stops and the clock holds your place.
+1. Press **up**. The music stops and the clock holds your place.
 2. Turn `grey` clockwise to go forward or anticlockwise to go back. Each click moves ten seconds. Turn `ochre` instead to find the start of a song.
-3. Press `grey` or `T3` to drop the needle there. Press `play` or `T2` instead to hear the song from the beginning.
+3. Press `grey` or `T3`. Over the music it reads **down** and lowers the needle there. Press `play` or `T2` instead to hear the song from the beginning.
 
-Try lifting in the middle of a chorus. Turn back twice and drop. You'll hear the lead-in from twenty seconds earlier.
+Try this in the middle of a chorus. Turn back twice and press **down**. You'll hear the lead-in from twenty seconds earlier.
 
-![The needle lifted on Sun on Tape: the clock holds its place, and drop replaces lift](manual/lift.png)
+![The needle lifted on Sun on Tape: the clock holds its place, and down replaces up](manual/lift.png)
 
-> Starting with the arm in its cradle? Lift first. The first clockwise click takes you to the outside edge of the record. Turn back past the beginning and `T3` says **back**.
+> Starting with the arm in its cradle? Press **up** first. `T3` reads **down**. Before the needle is over the music, that sends the arm home. The first clockwise click takes you to the outside edge, and **down** lowers the needle.
 
 ## Turn it over
 

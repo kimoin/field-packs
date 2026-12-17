@@ -2,10 +2,11 @@
   "changes": [
     {
       "version": 142,
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "items": [
         "At rest, hold shift and turn grey to reorder a cut on this side. Shift and T3, labelled to a or to b, sends it to the end of the other side when it fits.",
-        "The pack is now 39,023 bytes, down from 40,051. The turntable plays the same."
+        "The needle is up and down. Drop on the add page puts a lifted tape on this side.",
+        "The pack is now 39,031 bytes, down from 40,051."
       ]
     },
     {
