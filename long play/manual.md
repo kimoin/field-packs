@@ -33,6 +33,8 @@ Hold `shift` there and they read **name**, **to b** (or **to a** on side B), and
 
 1. Pick the side you want to put the song on. With the arm at rest, press `T2`. The screen says **add to a** or **add to b**.
 2. Press `T1`. It reads **drop**, and it takes the tape you lifted. `T2` is side A of the regular album, `T3` is side B. `T4` takes you back without choosing.
+
+![Add to side A: drop for the lifted tape, then album a, album b, and back](manual/add.png)
 3. Stay here while **copying** shows. When the list comes back, the new cut is picked. Press `play` to hear it.
 
 A whole album side comes over as one cut. If you lifted several tape tracks together, you get one stereo mix. The copy goes after the last song. The source stays as it was.
@@ -45,7 +47,7 @@ The gold bracket picks a song. A short gold mark on the record shows where it st
 
 The little triangle points to the song you hear. Turn `ochre` while it plays: the bracket moves, the triangle stays put. You can look through the rest of the side without missing a beat.
 
-![Sun on Tape playing, the triangle on it, while the bracket has moved on to Inbetween](manual/browse.png)
+![Blue Window Rain playing, the triangle on it, while the bracket has moved on to Night Bus](manual/browse.png)
 
 If the title in the bracket is too long to fit, it waits a second, scrolls once and returns to the start. Turn `ochre` away and back to read it again.
 
@@ -66,7 +68,7 @@ press `grey` then turn `grey` then press `grey`
 
 Try this in the middle of a chorus. Turn back twice and press **down**. You'll hear the lead-in from twenty seconds earlier.
 
-![The needle lifted on Sun on Tape: the clock holds its place, and down replaces up](manual/lift.png)
+![The needle lifted on Blue Window Rain: the clock holds its place, and down replaces up](manual/lift.png)
 
 > Starting with the arm in its cradle? Press **up** first. `T3` reads **down**. Before the needle is over the music, that sends the arm home. The first clockwise click takes you to the outside edge, and **down** lowers the needle.
 
