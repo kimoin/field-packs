@@ -2,6 +2,8 @@
 
 Make a record on your OP-1 field. You have **25 minutes on each side** and room for **48 cuts** between the two. A cut is one song, one take or a piece of tape. Your regular album stays where it is.
 
+![Side A at rest: the arm in its cradle, the blue label, and flip, add, lift and arm along the bottom](manual/home.png)
+
 ## Put the record on
 
 hold `COM`
@@ -41,6 +43,8 @@ The gold bracket picks a song. A short gold mark on the record shows where it st
 
 The little triangle points to the song you hear. Turn `ochre` while it plays: the bracket moves, the triangle stays put. You can look through the rest of the side without missing a beat.
 
+![Sun on Tape playing, the triangle on it, while the bracket has moved on to Inbetween](manual/browse.png)
+
 If the title in the bracket is too long to fit, it waits a second, scrolls once and returns to the start. Turn `ochre` away and back to read it again.
 
 - `T2` says **next** if there's another cut, or **play** if you've picked a different one. Press it to send the arm there now.
@@ -59,6 +63,8 @@ press `grey` then turn `grey` then press `grey`
 3. Press `grey` or `T3` to drop the needle there. Press `play` or `T2` instead to hear the song from the beginning.
 
 Try lifting in the middle of a chorus. Turn back twice and drop. You'll hear the lead-in from twenty seconds earlier.
+
+![The needle lifted on Sun on Tape: the clock holds its place, and drop replaces lift](manual/lift.png)
 
 > Starting with the arm in its cradle? Lift first. The first clockwise click takes you to the outside edge of the record. Turn back past the beginning and `T3` says **back**.
 
@@ -81,6 +87,8 @@ Long play records the stereo sound at the master output. Each take starts after 
 3. Press `T3` to pause. **hold** shows and the clock stops. `T4` lets you check the level while paused. Back on the turntable, press `T3` to carry on in the same take.
 4. Press `T1`, `stop` or `blue` to keep the take. When the arm is home, press `play` to listen back.
 
+![Armed: the word arm in red, normal underneath, and the needle waiting at the end of the side](manual/arm.png)
+
 > Before you start, `T1` cancels. Once you're recording, `T1` **keeps** what you've played, even if you're paused.
 
 ## Catch the first note
@@ -91,6 +99,8 @@ hold `orange`
 2. Turn `orange` from **normal** to **auto 0** through **auto 7**. Higher numbers need a louder sound. Put the gold mark above the background noise but within reach of your first note.
 3. Press `T4` for **done**, then `T4` again to arm. Wait for **arm** before playing.
 4. Play your first note. Recording starts as soon as the sound reaches the mark, while the needle is still coming down.
+
+![The trigger page on normal: eight marks, an empty meter, and turn red to set](manual/trigger.png)
 
 If you're already armed, `T4` opens **level**. The trigger waits while you're on this page. Press `T4` to go back. You can also start by hand with `T3`.
 
