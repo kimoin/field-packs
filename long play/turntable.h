@@ -140,10 +140,8 @@ static void follow(void) {
     arm(NEXT_OFF);
     if (lp.gap_next < 0) {
         move_arm(arm_angle(INNER), RUNOUT);
-        op1f_log(3, LOG_FILE, 34, "long play: runout");
     } else {
         move_arm(arm_angle(radius_at(lp.cue_at)), GAP);
-        op1f_log(3, LOG_FILE, 33, "long play: gap");
     }
 }
 
@@ -176,7 +174,6 @@ static void deck_anim(void) {
         if (lp.side_pending && !deck.speed && lp.phase == PH_OFF) {
             lp.cur_side ^= 1;
             lp.pick = lp.window = lp.side_pending = deck.angle = 0;
-            op1f_log(3, LOG_FILE, 28, "long play: side");
         }
         break;
     case SPIN:

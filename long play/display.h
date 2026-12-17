@@ -140,8 +140,14 @@ static void paint_help(void* canvas) {
     }
     centre(canvas, 60, 145, "hold flip", ASH);
     centre(canvas, 420, 145, "hold level", ASH);
-    centre(canvas, 240, 188, lp.cur_side ? "shift at rest: name / to a / delete"
-                                      : "shift at rest: name / to b / delete", ASH);
+    // Copied by hand. An initialised array here becomes a memcpy, which this pack cannot call.
+    char line[40];
+    const char* src = "shift at rest: name / to b / delete";
+    int i = 0;
+    while (src[i]) { line[i] = src[i]; ++i; }
+    line[i] = 0;
+    if (lp.cur_side) line[25] = 'a';
+    centre(canvas, 240, 188, line, ASH);
 }
 
 static void meter(void* canvas, int y) {

@@ -161,8 +161,21 @@ struct PlaybackState {
     int ui, ask;
     int edit_at, edit_on, edit_turned;
 };
-static PlaybackState lp = {-1, 1, -1, -1, -1, -1, -1};
+static PlaybackState lp;
 static short piece[BUDGET * 2] __attribute__((aligned(32)));
+
+static void wake(void) {
+    static volatile int ready;
+    if (ready) return;
+    lp.cue_at = -1;
+    lp.next_id = 1;
+    lp.sel = -1;
+    lp.rec_fd = -1;
+    lp.play_fd = -1;
+    lp.add_part = -1;
+    lp.add_fd = -1;
+    ready = 1;
+}
 
 static void publish(volatile u32* word, u32 value) {
     unsigned was = op1f_mask();
@@ -197,8 +210,6 @@ static u32 modu(u32 n, u32 d) {
 
 static u32 mul10(u32 n) { return (n << 3) + (n << 1); }
 static u32 mul60(u32 n) { return (n << 6) - (n << 2); }
-static u32 mul100(u32 n) { return (n << 6) + (n << 5) + (n << 2); }
-static u32 mul1000(u32 n) { return (n << 10) - (n << 4) - (n << 3); }
 
 static int same(const char* a, const char* b) {
     int i = 0;
@@ -347,17 +358,12 @@ static int known(u32 id) {
 }
 
 static void id_wav(char* name, u32 id) {
-    u32 d0 = divu(id, 1000u);
-    u32 r0 = id - mul1000(d0);
-    u32 d1 = divu(r0, 100u);
-    u32 r1 = r0 - mul100(d1);
-    u32 d2 = divu(r1, 10u);
-    u32 d3 = r1 - mul10(d2);
     name[0] = 't';
-    name[1] = (char)('0' + d0);
-    name[2] = (char)('0' + d1);
-    name[3] = (char)('0' + d2);
-    name[4] = (char)('0' + d3);
+    for (int i = 4; i > 0; --i) {
+        u32 q = divu(id, 10u);
+        name[i] = (char)('0' + (id - mul10(q)));
+        id = q;
+    }
     name[5] = '.';
     name[6] = 'w';
     name[7] = 'a';
@@ -759,7 +765,7 @@ static int begin_play(int ix, u32 at) {
     char leaf[LEAF];
     leaf_of(&song[ix], leaf);
     if (!open_play(song[ix].id, leaf, at)) {
-        op1f_log(3, LOG_FILE, 3, "long play: could not open");
+        op1f_log(3, LOG_FILE, 3, "could not open");
         return 0;
     }
     lp.play_index = lp.sel = ix;
@@ -769,7 +775,6 @@ static int begin_play(int ix, u32 at) {
     lp.phase = PH_PLAY;
     lp.audio_mode = 1;
     lp.blank_groove = 0;
-    op1f_log(3, LOG_FILE, 4, "long play: play %u at %u", (u32)ix, at);
     return 1;
 }
 
@@ -785,23 +790,23 @@ static u32 fresh_id(void) {
 static int begin_rec(void) {
     lp.phase = PH_OFF;
     if (!lp.ring || op1f_stage(&op1f_card_long_play, ASK_STAGE) != 1) {
-        if (!lp.said_stage) { lp.said_stage = 1; op1f_log(3, LOG_FILE, 2, "long play: no stage"); }
+        if (!lp.said_stage) { lp.said_stage = 1; op1f_log(3, LOG_FILE, 2, "no stage"); }
         return 0;
     }
     if (lp.song_n >= TRACKS) {
-        op1f_log(3, LOG_FILE, 5, "long play: full");
+        op1f_log(3, LOG_FILE, 5, "full");
         return 0;
     }
     u32 used = side_used(lp.cur_side);
     if (used >= (u32)SIDE) {
-        op1f_log(3, LOG_FILE, 5, "long play: full");
+        op1f_log(3, LOG_FILE, 5, "full");
         return 0;
     }
     u32 remain = disk_room();
     u32 left = (u32)SIDE - used;
     if (remain > left) remain = left;
     if (!remain) {
-        op1f_log(3, LOG_FILE, 6, "long play: disk full");
+        op1f_log(3, LOG_FILE, 6, "disk full");
         return 0;
     }
     u32 id = fresh_id();
@@ -812,7 +817,7 @@ static int begin_rec(void) {
     if (!track_path(leaf, path)) return 0;
     int fd = STOCK_FILE_MAKE(path, WRITE_MODE);
     if (fd < 0) {
-        op1f_log(3, LOG_FILE, 3, "long play: could not open");
+        op1f_log(3, LOG_FILE, 3, "could not open");
         return 0;
     }
     u8 head[WAV];
@@ -820,7 +825,7 @@ static int begin_rec(void) {
     if (STOCK_FILE_WRITE(head, 1, WAV, fd) != WAV) {
         STOCK_FILE_SHUT(fd);
         drop_try(leaf);
-        op1f_log(3, LOG_FILE, 3, "long play: could not open");
+        op1f_log(3, LOG_FILE, 3, "could not open");
         return 0;
     }
     lp.rec_fd = fd;
@@ -838,21 +843,18 @@ static int begin_rec(void) {
     lp.phase = PH_REC;
     lp.audio_mode = 2;
     lp.rec_paused = 0;
-    op1f_log(3, LOG_FILE, 7, "long play: record, %u frames free", remain);
     return 1;
 }
 
 static void pause_rec(void) {
     lp.audio_mode = 0;
     lp.rec_paused = 1;
-    op1f_log(3, LOG_FILE, 19, "long play: paused");
 }
 
 static void resume_rec(void) {
     lp.rec_paused = 0;
     lp.phase = PH_REC;
     lp.audio_mode = 2;
-    op1f_log(3, LOG_FILE, 20, "long play: resume");
 }
 
 static int name_used(const char* name) {
@@ -920,7 +922,7 @@ static void finish_rec(void) {
     }
     if (!lp.wrote) {
         drop_try(leaf);
-        op1f_log(3, LOG_FILE, 8, "long play: empty take dropped");
+        op1f_log(3, LOG_FILE, 8, "empty take dropped");
     } else if (lp.song_n < TRACKS) {
         Track t;
         t.id = (u16)lp.rec_id;
@@ -944,8 +946,7 @@ static void finish_rec(void) {
         lp.pick = nth_of(ix);
         lp.holding = 0;
         lp.dirty = 1;
-        op1f_log(3, LOG_FILE, 9, "long play: kept %u, %u frames", lp.rec_id, lp.wrote);
-        if (lp.dropped) op1f_log(3, LOG_FILE, 29, "long play: dropped %u", lp.dropped);
+        if (lp.dropped) op1f_log(3, LOG_FILE, 29, "dropped %u", lp.dropped);
     }
     lp.rec_w = lp.rec_r = lp.play_w = lp.play_r = 0;
     lp.rec_armed = 0;
@@ -969,7 +970,7 @@ static int drain_rec(void) {
         int got = STOCK_FILE_WRITE(piece, 1, have << 2, lp.rec_fd);
         if (got != (int)(have << 2)) {
             if (got > 0) lp.wrote += (u32)got >> 2;
-            op1f_log(3, LOG_FILE, 10, "long play: write stopped");
+            op1f_log(3, LOG_FILE, 10, "write stopped");
             return 0;
         }
         publish(&lp.rec_r, rd + have);
@@ -1008,7 +1009,6 @@ static void settle(void) {
         lp.held_frame = heard();
         lp.holding = 1;
         lp.dirty = 1;
-        op1f_log(3, LOG_FILE, 11, "long play: paused %u", lp.held_frame);
         close_play();
     }
     lp.rec_w = lp.rec_r = lp.play_w = lp.play_r = 0;
@@ -1019,7 +1019,6 @@ static void delete_sel(void) {
     if (lp.sel < 0 || lp.sel >= (int)lp.song_n) return;
     char leaf[LEAF];
     leaf_of(&song[lp.sel], leaf);
-    u32 id = song[lp.sel].id;
     remove_at(lp.sel);
     drop_try(leaf);
     if (lp.holding) {
@@ -1028,7 +1027,6 @@ static void delete_sel(void) {
     }
     lp.dirty = 1;
     clamp_sel();
-    op1f_log(3, LOG_FILE, 14, "long play: deleted %u", id);
 }
 
 static int letter_ix(char c) {
@@ -1068,12 +1066,12 @@ static int commit_name(void) {
     leaf_of(&next, new_leaf);
     if (same(old_leaf, new_leaf)) { lp.ui = UI_MAIN; return 1; }
     if (leaf_taken(new_leaf, lp.sel)) {
-        op1f_log(3, LOG_FILE, 5, "long play: name used");
+        op1f_log(3, LOG_FILE, 5, "name used");
         return 0;
     }
     char old_path[PATH], new_path[PATH];
     if (!track_path(old_leaf, old_path) || !track_path(new_leaf, new_path) || !STOCK_RENAME(old_path, new_path)) {
-        op1f_log(3, LOG_FILE, 3, "long play: name stayed");
+        op1f_log(3, LOG_FILE, 3, "name stayed");
         return 0;
     }
     copy_track(&song[lp.sel], &next);
@@ -1111,7 +1109,7 @@ static void say_add(const char* s) {
     while (s[i] && i < 23) { add_note[i] = s[i]; ++i; }
     add_note[i] = 0;
     lp.add_note_at = op1f_ms();
-    op1f_log(3, LOG_FILE, 41, "long play: %s", add_note);
+    op1f_log(3, LOG_FILE, 41, "%s", add_note);
 }
 
 // Grey while shift: walk the cut along this side. One array swap per step.
@@ -1166,7 +1164,6 @@ static void toss_side(void) {
     lp.pick = nth_of(dest);
     if (lp.pick < 0) lp.pick = 0;
     lp.dirty = 1;
-    op1f_log(3, LOG_FILE, 44, "long play: tossed %u to %c", t.id, other ? 'B' : 'A');
 }
 
 static void add_stop(int keep) {
@@ -1347,7 +1344,7 @@ static void begin_add(int kind) {
     if (named) {
         lp.add_part = open_part(part);
         if (lp.add_part < 0) {
-            op1f_log(3, LOG_FILE, 42, "long play: part missed");
+            op1f_log(3, LOG_FILE, 42, "part missed");
             say_add("nothing there");
             return;
         }
@@ -1429,7 +1426,6 @@ static void add_finish(void) {
     lp.add_run = 0;
     lp.add_kind = 0;
     lp.ui = UI_MAIN;
-    op1f_log(3, LOG_FILE, 43, "long play: added %u", lp.add_done);
 }
 
 static int add_one(void) {
@@ -1648,10 +1644,11 @@ extern "C" void long_play_open(void) {
 
 extern "C" void long_play_frame(const Op1fFrame* now) OP1F_NAMED("long_play_frame");
 extern "C" void long_play_frame(const Op1fFrame* now) {
+    wake();
     if (now->bytes < 40) return;
     if (!lp.said_version) {
         lp.said_version = 1;
-        op1f_log(3, LOG_FILE, 1, "long play: version 142");
+        op1f_log(3, LOG_FILE, 1, "version 142");
     }
     if (!lp.ring) lp.ring = op1f_memory(&op1f_card_long_play, ASK_RING);
     if (!lp.asked) {
@@ -1660,7 +1657,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
         if (lp.document) {
             bind_face();
             if (lp.opening) long_play_open();
-        } else op1f_log(3, LOG_FILE, 15, "long play: no picture");
+        } else op1f_log(3, LOG_FILE, 15, "no picture");
     }
     const int shown = now->page == &op1f_card_long_play;
     if (lp.com_down && !lp.com_fired && op1f_ms() - lp.com_at >= (u32)HOLD_MS) {
@@ -1668,7 +1665,6 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
         if (shown) {
             op1f_page_close(&op1f_card_long_play);
             lp.com_quick = 0;
-            op1f_log(3, LOG_FILE, 24, "long play: com album");
         } else lp.com_wait = 1;
     }
     if (lp.com_wait && (shown || (!lp.com_down && op1f_ms() - lp.com_at > 2000u))) lp.com_wait = 0;
@@ -1679,7 +1675,6 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
         lp.opening = 1;
         if (!op1f_page_show(&op1f_card_long_play, lp.document, OP1F_PAGE_STAYS)) long_play_open();
         lp.com_quick = 1;
-        op1f_log(3, LOG_FILE, 23, "long play: com quick");
     }
     if (!lp.loaded && !now->disk && lp.phase == PH_OFF) {
         if (load_index()) { sweep(); write_listing(); }
@@ -1687,7 +1682,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
             lp.song_n = 0;
             lp.next_id = 1;
             lp.holding = 0;
-            op1f_log(3, LOG_FILE, 16, "long play: list ignored");
+            op1f_log(3, LOG_FILE, 16, "list ignored");
         }
         clamp_sel();
         lp.loaded = 1;
@@ -1751,6 +1746,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
 
 extern "C" int long_play_input(const Op1fInput* e) OP1F_NAMED("long_play_input");
 extern "C" int long_play_input(const Op1fInput* e) {
+    wake();
     if (e->bytes < 40) return 0;
     if (e->what == (u32)OP1F_UP) {
         if (e->key == (u32)KEY_COM) {
@@ -1854,6 +1850,7 @@ extern "C" int long_play_input(const Op1fInput* e) {
 #pragma GCC pop_options
 extern "C" void long_play_process(const Op1fBlock* now) OP1F_NAMED("long_play_process");
 extern "C" void long_play_process(const Op1fBlock* now) {
+    wake();
     u32 mode = lp.audio_mode;
     lp.audio_seen = mode;
     lp.audio_ticks++;
