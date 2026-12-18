@@ -35,9 +35,10 @@ Hold `shift` there and they read **name**, **to b** (or **to a** on side B), and
 2. Press `T1`. It reads **drop**, and it takes the tape you lifted. `T2` is side A of the regular album, `T3` is side B. `T4` takes you back without choosing.
 
 ![Add to side A: drop for the lifted tape, then album a, album b, and back](manual/add.png)
+
 3. Stay here while **copying** shows. When the list comes back, the new cut is picked. Press `play` to hear it.
 
-A whole album side comes over as one cut. If you lifted several tape tracks together, you get one stereo mix. The copy goes after the last song. The source stays as it was.
+Side A or side B of the regular album is copied as a single cut, not as separate songs. If you lifted several tape tracks together, you get one stereo mix. The copy goes after the last song. The source stays as it was.
 
 ## Play a side
 
