@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the packs of this repository with open-field's tools and headers, and hold them to the kept files.
 
-  python -I build.py --open-field <your checkout of open-field> [--out out] [--update]
+  python -I build.py --open-field <your checkout of open-field> [--out out/verify] [--update]
   python -I build.py --open-field <your checkout of open-field> --make [--display <your unit's pictures>]
 
 Adapted from build.py of open-field-packs (https://github.com/LaP0573/open-field-packs), MIT; CREDITS.md says more.
@@ -251,7 +251,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--open-field", required=True, help="a checkout of open-field that has the commit open-field.json names")
     ap.add_argument("--open-xy", help="the toolchain's folder (default: open-xy in that checkout)")
-    ap.add_argument("--out", default=os.path.join(ROOT, "out"), help="the folder to build in (new or empty; default: out beside this file)")
+    ap.add_argument("--out", default=os.path.join(ROOT, "out", "build"), help="the folder to build in (new or empty; default: out/build). Put every run under out/, which is gitignored. The finished pack stays at the repository root.")
     ap.add_argument("--update", action="store_true", help="keep what was built: built.json and the files at the top written anew")
     ap.add_argument("--make", action="store_true", help="write the tables, cards and directories of pictures anew from what they are made from")
     ap.add_argument("--display", help="with --make: a copy of your unit's folder content/display, for the cards")

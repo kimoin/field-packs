@@ -1,4 +1,4 @@
-# What a build makes.
+# Build folders. The finished pack stays at the repository root.
 /out/
 /out-*/
 /build/
@@ -14,3 +14,4 @@ __pycache__/
 logs/
 
 .DS_Store
+.cursor

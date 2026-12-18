@@ -9,10 +9,10 @@ You'll need Git, Python 3 and a checkout of [open-field](https://github.com/LaP0
 From the root of this repository:
 
 ```sh
-python3 -I build.py --open-field ../open-field --out out-verify
+python3 -I build.py --open-field ../open-field --out out/verify
 ```
 
-Use a new or empty output directory for each run. For another toolchain location, add `--open-xy /path/to/open-xy`. The script extracts the tools, linker scripts and headers at the commit in [open-field.json](open-field.json) from Git history. If the commit is missing, fetch it in the open-field checkout.
+Use a new or empty directory under `out/` for each run. That folder is gitignored. The finished pack stays at the repository root. For another toolchain location, add `--open-xy /path/to/open-xy`. The script extracts the tools, linker scripts and headers at the commit in [open-field.json](open-field.json) from Git history. If the commit is missing, fetch it in the open-field checkout.
 
 The build checks the generated files and compares the resulting pack with both [built.json](built.json) and [long play.pack](long%20play.pack). Exit status 0 means an exact match, 1 a different pack and 2 a build error.
 
@@ -60,9 +60,9 @@ Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/
 For changes to the binary, increase the version in `long play/recipe.json` and the startup log in `long_play.cpp`. Update [long play/changes.json](long%20play/changes.json) with the player-facing changes and check the manual against the [open-field manual format](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md#a-manual).
 
 ```sh
-python3 -I build.py --open-field ../open-field --make --out out-generate
-python3 -I build.py --open-field ../open-field --update --out out-release
-python3 -I build.py --open-field ../open-field --out out-check
+python3 -I build.py --open-field ../open-field --make --out out/generate
+python3 -I build.py --open-field ../open-field --update --out out/release
+python3 -I build.py --open-field ../open-field --out out/check
 ```
 
 `--make` refreshes generated sources and documentation. `--update` replaces the root pack and manifest, refusing a different binary with the same or a lower version. Skip `--update` for documentation-only changes.
