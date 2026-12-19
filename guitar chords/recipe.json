@@ -1,0 +1,58 @@
+{
+  "about": "Each of the fourteen white keys has its own chord and picking pattern of up to 32 steps. Blue sets the root, ochre the type, grey the grip, red the note length. Hold shift and the knobs set the scale, swing, end or now, and a live strum. Press ochre for fitted or strict, grey to undo a step, red to hold playback. With shift, tap red to stop or hold red down, select any string with the first six black keys and turn red to change its fret. Turn grey without shift to restore the grip. Shift and a press of blue toggles scale lock. The first six black keys pick the strings. Hold shift to add a pick to the pattern. Strumming and editing never add steps. Hold help for the knobs and chord colours. SEQ OFF returns the keyboard to normal playing. It needs the base and changes no place of the firmware.",
+  "name": "guitar chords",
+  "version": 12,
+  "interface": 1,
+  "build": "guitar_chords",
+  "sources": [
+    "guitar chords/guitar_chords.cpp",
+    "guitar chords/guitar_chords_card.s",
+    "guitar chords/guitar_chords_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    { "name": "chords.svg", "file": "guitar chords/chords.svg" }
+  ],
+  "card": {
+    "level": 6,
+    "frame": "guitar_chords_frame",
+    "pick": null,
+    "pictures": true,
+    "input": "guitar_chords_input",
+    "folders": [],
+    "asks": [
+      {
+        "kind": "sequencer",
+        "name": "chords",
+        "synth_only": true,
+        "all_midi": false,
+        "shown": null,
+        "tick": "guitar_chords_tick",
+        "key": "guitar_chords_key",
+        "run": "guitar_chords_run",
+        "octave": null,
+        "playing": "guitar_chords_playing"
+      },
+      {
+        "kind": "options",
+        "name": "guitar-chords",
+        "changed": null,
+        "open": "guitar_chords_open",
+        "options": [
+          {
+            "name": "page",
+            "choices": null,
+            "first": true,
+            "category": "packs"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

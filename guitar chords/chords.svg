@@ -1,0 +1,35 @@
+<svg id="chords" width="480" height="224" viewBox="0 0 480 224">
+<g id="panel" fill="none" stroke-width="1.6">
+<g id="f"><path stroke="#F4EBD7" d="M21,59V76"/></g>
+<g id="s"><path stroke="#5E9CC9" d="M310,64V81"/></g>
+<g id="g"><path stroke="#F4EBD7" d="M310,94V111"/></g>
+<g id="m"><path stroke="#F1C465" d="M310,94V111"/></g>
+<g id="k"><path stroke="#F4EBD7" d="M310,124V141"/></g>
+<g id="fit"><path stroke="#F1C465" d="M404,128V141"/></g>
+<g id="n"><path stroke="#FF5535" d="M310,154V171"/></g>
+<g id="p"><path stroke="#F4EBD7" d="M310,196V213"/></g>
+</g>
+<g id="help" fill="none" stroke-width="1.5">
+<g id="a0"><path stroke="#9AA3AD" d="M85,8V22"/></g>
+<g id="a1"><path stroke="#9AA3AD" d="M189,8V22"/></g>
+<g id="a2"><path stroke="#9AA3AD" d="M292,8V22"/></g>
+<g id="a3"><path stroke="#9AA3AD" d="M407,8V22"/></g>
+<g id="b0"><path stroke="#5E9CC9" d="M85,40V55"/></g>
+<g id="b1"><path stroke="#5E9CC9" d="M189,40V55"/></g>
+<g id="b3"><path stroke="#5E9CC9" d="M407,40V55"/></g>
+<g id="c0"><path stroke="#F1C465" d="M85,72V87"/></g>
+<g id="c1"><path stroke="#F1C465" d="M189,72V87"/></g>
+<g id="c2"><path stroke="#F1C465" d="M292,72V87"/></g>
+<g id="d0"><path stroke="#F4EBD7" d="M85,104V119"/></g>
+<g id="d1"><path stroke="#F4EBD7" d="M189,104V119"/></g>
+<g id="d2"><path stroke="#F4EBD7" d="M292,104V119"/></g>
+<g id="e0"><path stroke="#FF5535" d="M85,136V151"/></g>
+<g id="e1"><path stroke="#FF5535" d="M189,136V151"/></g>
+<g id="e2"><path stroke="#FF5535" d="M292,136V151"/></g>
+<g id="e3"><path stroke="#FF5535" d="M407,136V151"/></g>
+<g id="f0"><path stroke="#FF5535" d="M60,198V213"/></g>
+<g id="f1"><path stroke="#72B89A" d="M180,198V213"/></g>
+<g id="f2"><path stroke="#F1C465" d="M300,198V213"/></g>
+<g id="f3"><path stroke="#5E9CC9" d="M420,198V213"/></g>
+</g>
+</svg>

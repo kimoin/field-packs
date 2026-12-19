@@ -5,5 +5,5 @@
   "headers": [
     "module/build_r6e_card.h"
   ],
-  "packs": ["long play"]
+  "packs": ["long play", "guitar chords"]
 }

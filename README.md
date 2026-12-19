@@ -12,6 +12,16 @@ Version **141** · **40,051 bytes**
 
 ![Side A playing Sun on Tape while the gold bracket picks North Pier](long%20play/long-play.svg)
 
+## guitar chords
+
+Play a guitar chord on each of the 14 white keys. Edit the fingering, pick or strum six strings and give each chord a pattern of up to 32 steps.
+
+Beta **12** · **18,163 bytes**
+
+[About and install](guitar%20chords/README.md) · [Manual](guitar%20chords/manual.md) · [Download](guitar%20chords.pack)
+
+![C major on the first white key with a four-step pattern playing](guitar%20chords/manual/loop.png)
+
 These packs are an independent project, not made, endorsed or supported by Teenage Engineering. Changing firmware is at your own risk. A pack can read and write the files on your unit. Install only packs you trust.
 
 [Build from source](DEVELOPMENT.md) · [MIT license](LICENSE) · [Credits](CREDITS.md)

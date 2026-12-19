@@ -1,26 +1,39 @@
 # Building field packs
 
-For installation, see the [long play page](long%20play/README.md). For the controls, see its [manual](long%20play/manual.md). Long play is a level-6 open-field card with its own page, one `master_out` stage and one memory request. It patches no firmware sites.
+For installation and controls, see [Long Play](long%20play/README.md) or [Guitar Chords](guitar%20chords/README.md). Both are level-6 open-field cards. Neither patches firmware sites.
 
-## Reproduce the pack
+## Reproduce the packs
 
 You'll need Git, Python 3 and a checkout of [open-field](https://github.com/LaP0573/open-field) next to this repository. Follow its [build instructions](https://github.com/LaP0573/open-field/blob/main/docs/build.md) to install open-xy and the Blackfin toolchain in `../open-field/open-xy/`. Version 141 used open-xy `f10f6bdc`. No firmware image is needed to build.
 
 From the root of this repository:
 
 ```sh
+git -C ../open-field pull --ff-only
 python3 -I build.py --open-field ../open-field --out out/verify
 ```
 
 Use a new or empty directory under `out/` for each run. That folder is gitignored. The finished pack stays at the repository root. For another toolchain location, add `--open-xy /path/to/open-xy`. The script extracts the tools, linker scripts and headers at the commit in [open-field.json](open-field.json) from Git history. If the commit is missing, fetch it in the open-field checkout.
 
-The build checks the generated files and compares the resulting pack with both [built.json](built.json) and [long play.pack](long%20play.pack). Exit status 0 means an exact match, 1 a different pack and 2 a build error.
+The build checks the generated files and compares each pack with [built.json](built.json) and its `.pack` file at the repository root. Exit status 0 means an exact match, 1 a different pack and 2 a build error.
 
 ## Source layout
 
-Each pack has a directory named in [open-field.json](open-field.json). [long play](long%20play/) is the first. Its manual, release notes, and screen drawing live in that directory; its finished pack file stays at the repository root, where the build compares it. Edit `recipe.json` for the card and `profile.json` for the OS target. The two `.s` files are generated. The [firmware interface reference](firmware-interfaces.md) is generated from the source bindings and [their descriptions](firmware-interfaces.json).
+Each directory in [open-field.json](open-field.json) holds the pack source, manual, release notes and artwork. Edit `recipe.json` for the card and `profile.json` for the OS target. The `.s` files are generated. The [firmware interface reference](firmware-interfaces.md) is generated from the source bindings and [their descriptions](firmware-interfaces.json).
 
-## Display
+## Guitar Chords
+
+`guitar_chords.cpp` handles the synth sequencer, chart and controls. Each of the 14 white keys has its own grip and up to 32 steps. Each step is a six-string mask; zero means a rest. `chords.svg` supplies the screen labels. The catalog picture and manual screenshots are separate from the pack.
+
+The build uses the checked-in `shapes.h` with 740 grips. Only when updating the [chord data](CREDITS.md), run `python3 -I "guitar chords/pack_shapes.py" /path/to/lib/guitar.json`. The generator checks that every grip decodes to the original fret and finger positions.
+
+To test, put `base.pack` and `guitar chords.pack` on an isolated emulator disk. Follow the [manual](guitar%20chords/manual.md). Check that a muted pick moves to a playable string in FITTED and stays silent in STRICT. Strumming and editing must leave the step count unchanged. Check HOLD, a queued chord change, and SEQ OFF.
+
+## Long Play
+
+Long Play has its own page, one `master_out` stage and one memory request.
+
+### Display
 
 `long-play.svg.make` contains the original 480 × 224 artwork. `display.h` binds each part once. The spindle is at (97, 105); both sides share the same 150 px arm pivoting at (207, 37). A rotating print over a fixed blue or green label gives a visible revolution every 1,800 ms. The highlights stay still. The lever follows hand cueing, not the automatic changer.
 
@@ -28,7 +41,7 @@ The SVG orders the layers, including the blank area, recording band, contact rin
 
 Six firmware title placeholders serve both sides. The right-hand clock, row lengths, bracket, play triangle and four key captions use the base's paint helpers. `key_map()` supplies both the main-page captions and the T-key actions. The Shift shortcuts, delete confirmation, naming, level and import panels have separate input handling.
 
-## Transport
+### Transport
 
 `turntable.h` advances the motor and arm from elapsed milliseconds. One revolution is 4,096 angle units; the remainder is kept between frames. `pick` is a side-relative selection, `play_index` is an absolute track index, and `cue_at` is measured from the start of the side. Browsing does not seek.
 
@@ -36,7 +49,7 @@ From rest, the motor takes one second to reach speed. An automatic seek lifts fo
 
 At EOF, wait for the audio ring to empty. The stylus stays down during the one-second inter-cut gap. The last cut leads to a three-second runout, a one-second dwell, lift, 2.4-second return, one second at the cradle and a gentle lowering. The motor then coasts for three seconds. A pending side change waits for rest and any recording flush.
 
-## Audio and storage
+### Audio and storage
 
 `long_play.cpp` handles input, file I/O and the audio callback. A side holds 66,150,000 frames at 44,100 Hz, or 264,600,000 bytes of stereo PCM before headers. Both sides share 48 slots. Recording stops at the side limit or the disk limit with a 1 MiB reserve.
 
@@ -44,7 +57,7 @@ The audio callback moves samples through a 65,536-frame ring (262,144 bytes of w
 
 Only the display thread opens and streams WAV files. Takes and imports append to the open side. `user/pf/long play/album.txt` is the index; `tracks.txt` is a readable listing. A take with no frames is discarded. Disk mode defers finalization until the disk is available.
 
-## Testing a change
+### Testing a change
 
 Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/emulator/docs/emulator.md) with the matching `base.pack` and the new `long play.pack` in `user/pk/`. Use disposable recordings. Startup can remove WAVs not in the index.
 
@@ -57,7 +70,7 @@ Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/
 
 ## Preparing a release
 
-For changes to the binary, increase the version in `long play/recipe.json` and the startup log in `long_play.cpp`. Update [long play/changes.json](long%20play/changes.json) with the player-facing changes and check the manual against the [open-field manual format](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md#a-manual).
+When releasing an update on `main`, increase the pack's version in `recipe.json` and the startup log by one over the existing public version. Update its `changes.json` with the player-facing changes and check the manual against the [open-field manual format](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md#a-manual). Pull open-field before each build and stop if the pull fails.
 
 ```sh
 python3 -I build.py --open-field ../open-field --make --out out/generate
@@ -69,4 +82,4 @@ python3 -I build.py --open-field ../open-field --out out/check
 
 Before committing, configure the [publication hook](hooks/commit_check.py) with `git config core.hooksPath hooks` and the local paths listed in its header. It runs open-field's [strict publication check](https://github.com/LaP0573/open-field/blob/main/docs/checking.md) against the staged tree. The check needs your own OS and bootloader records and display folder. Keep them, device logs and emulator disks outside this repository.
 
-For an open-field catalog entry, point the repository at this one. Long play's files are `long play.pack`, `long play/manual.md`, and `long play/changes.json`. See the [catalog guide](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md) for the listing process.
+For an open-field catalog entry, point the repository at this one. Use `<name>.pack` at the root, plus `<name>/manual.md`, `<name>/picture.png` and `<name>/changes.json`. See the [catalog guide](https://github.com/LaP0573/open-field/blob/main/docs/catalog.md) for the listing process.

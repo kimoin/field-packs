@@ -1,0 +1,15 @@
+{
+  "changes": [
+    {
+      "version": 12,
+      "date": "2026-12-19",
+      "items": [
+        "Play a different guitar chord on each of the 14 white keys. Turn grey to try another grip and follow the fingering on the neck.",
+        "Hold shift and press red down. Tap a black key to select any string, then turn red to change its fret. Release both and turn grey to restore the grip.",
+        "Hold shift and turn red to strum live without adding steps. Use shift with the black keys for picks or the right arrow for rests, up to 32 steps.",
+        "Patterns fit the playable strings by default. Press ochre for strict picking or hold shift and turn ochre for swing.",
+        "Change chords at the end of the pattern or switch straight away. SEQ OFF gives you the normal keyboard back."
+      ]
+    }
+  ]
+}
