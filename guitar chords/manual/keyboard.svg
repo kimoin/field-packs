@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="440" viewBox="0 -40 1200 440" font-family="Inter, Helvetica, sans-serif"
+     text-anchor="middle" font-weight="bold">
+  <title>Guitar Chords keyboard, numbered from the left</title>
+  <desc>White keys 1–14 play chords. Black keys 1–6 pick E A D G B E from low to high.
+    Keys 7 and 8 strum down and up. Keys 9 and 10 strum down and up three times as slowly.</desc>
+  <defs>
+    <rect id="white" x="-37" y="86" width="74" height="224" rx="10" fill="#f4ebd7"/>
+    <rect id="black" x="-33" y="81" width="66" height="146" rx="10" fill="#101018"/>
+    <path id="down" d="M0 155v45m-16-16 16 16 16-16" fill="none" stroke-width="7"
+          stroke-linejoin="round" stroke-linecap="round"/>
+  </defs>
+  <rect y="-40" width="1200" height="440" fill="#101018"/>
+  <g font-size="28" letter-spacing="2">
+    <text x="400" y="45" fill="#5e9cc9">PICK</text>
+    <g fill="#f1c465">
+      <text x="800" y="1">NORMAL</text>
+      <text x="739" y="45">DOWN</text>
+      <text x="862" y="45">UP</text>
+    </g>
+    <g fill="#72b89a">
+      <text x="1040" y="1">SLOW</text>
+      <text x="979" y="45">DOWN</text>
+      <text x="1102" y="45">UP</text>
+    </g>
+  </g>
+  <g fill="none" stroke-width="4" stroke-linejoin="round">
+    <path d="M120 75V62H680V75" stroke="#5e9cc9"/>
+    <path d="M760 75V61H739 M840 75V61H862" stroke="#f1c465"/>
+    <path d="M1000 75V61H979 M1080 75V61H1102" stroke="#72b89a"/>
+  </g>
+  <use xlink:href="#white" x="80"/><use xlink:href="#white" x="160"/>
+  <use xlink:href="#white" x="240"/><use xlink:href="#white" x="320"/>
+  <use xlink:href="#white" x="400"/><use xlink:href="#white" x="480"/>
+  <use xlink:href="#white" x="560"/><use xlink:href="#white" x="640"/>
+  <use xlink:href="#white" x="720"/><use xlink:href="#white" x="800"/>
+  <use xlink:href="#white" x="880"/><use xlink:href="#white" x="960"/>
+  <use xlink:href="#white" x="1040"/><use xlink:href="#white" x="1120"/>
+  <use xlink:href="#black" x="120"/><use xlink:href="#black" x="200"/>
+  <use xlink:href="#black" x="280"/><use xlink:href="#black" x="440"/>
+  <use xlink:href="#black" x="520"/><use xlink:href="#black" x="680"/>
+  <use xlink:href="#black" x="760"/><use xlink:href="#black" x="840"/>
+  <use xlink:href="#black" x="1000"/><use xlink:href="#black" x="1080"/>
+  <g font-size="32" fill="#42454e" transform="translate(0 285)">
+    <text x="80">1</text><text x="160">2</text><text x="240">3</text><text x="320">4</text>
+    <text x="400">5</text><text x="480">6</text><text x="560">7</text><text x="640">8</text>
+    <text x="720">9</text><text x="800">10</text><text x="880">11</text>
+    <text x="960">12</text><text x="1040">13</text><text x="1120">14</text>
+  </g>
+  <g font-size="35" fill="#f4ebd7" transform="translate(0 132)">
+    <text x="120">1</text><text x="200">2</text><text x="280">3</text>
+    <text x="440">4</text><text x="520">5</text><text x="680">6</text>
+    <text x="760">7</text><text x="840">8</text><text x="1000">9</text><text x="1080">10</text>
+  </g>
+  <g font-size="42" fill="#5e9cc9" transform="translate(0 202)">
+    <text x="120">E</text><text x="200">A</text><text x="280">D</text>
+    <text x="440">G</text><text x="520">B</text><text x="680">E</text>
+  </g>
+  <use xlink:href="#down" x="760" stroke="#f1c465"/>
+  <use xlink:href="#down" transform="translate(840 355) scale(1 -1)" stroke="#f1c465"/>
+  <use xlink:href="#down" x="1000" stroke="#72b89a"/>
+  <use xlink:href="#down" transform="translate(1080 355) scale(1 -1)" stroke="#72b89a"/>
+  <text x="600" y="366" font-size="28" letter-spacing="2" fill="#f4ebd7">WHITE KEYS · CHORDS</text>
+</svg>

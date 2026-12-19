@@ -1,6 +1,6 @@
 # guitar chords
 
-A guitar sequencer for the **OP-1 field**. The white keys play chords. The first six black keys pick individual strings. Give each chord its own rhythm, from a single brush across the strings to a 32-step pattern. The sound comes from your synth.
+A guitar sequencer for the **OP-1 field**. The white keys play chords. The first six black keys pick strings. The last four strum down or up at two speeds. Give each chord its own pattern of up to 32 steps. The sound comes from your synth.
 
 [guitar chords.pack](../guitar%20chords.pack) · [User manual](manual.md) · [Build from source](../DEVELOPMENT.md)
 
@@ -8,7 +8,7 @@ A guitar sequencer for the **OP-1 field**. The white keys play chords. The first
 
 ## Install
 
-Beta **12** · **18,163 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
+Beta **13** · **22,329 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
 
 1. Back up your music. Install open-field and its `base.pack` first. Stock firmware alone can't run packs.
 2. Download the [pack file](../guitar%20chords.pack) with **Download raw file**. In USB disk mode, copy it into **packs** beside `base.pack`. Replace the old copy if you're updating.
@@ -16,9 +16,27 @@ Beta **12** · **18,163 bytes** · OP-1 field OS **1.7.3** with [open-field](htt
 
 ## Try it
 
-Play the first white key for C major. Hold **shift** and turn the red knob to strum without recording. With **shift** still down, tap the second and fourth black keys in turn. Release **shift** and hold the first white key to repeat those two picks. Hold **help** for the controls and chord colours.
+1. Tap the first white key for C major. Look for **KEY 1** and **0 STEPS**.
+2. Try the last four black keys: **down, up, slow down, slow up**. Hold **shift** and tap **7, 8, 9, 10** to record those four steps.
+3. Release **shift**. Tap the white key for one pass or hold it to loop. To stop immediately, hold **shift** and tap red. Press **shift + left** to remove the last step.
 
-To change the fingering, hold **shift** and keep the **red knob pressed down**. Tap one of the first six black keys to select a string, then turn red to mute, open or fret it. Release both to keep the edit. Turn grey one click to restore the original grip.
+![White keys play chords. Black keys 1–6 pick strings. Keys 7 and 8 strum down and up. Keys 9 and 10 strum slowly down and up.](manual/keyboard.png)
+
+Slow strums leave three times as much space between strings and ring longer. During playback, each strum crosses the beat at its midpoint. Turn red to **1/4** to give the strokes more room.
+
+Hold **help** for the knobs and chord colours. Use the arrows to shift all chords up or down by up to three octaves.
+
+To record your own strum, hold **shift** and turn red **without pressing it**.
+
+## Build your own chord
+
+Hold **shift** and press **red** until **EDIT** pulses, then **release both**. Turn grey to choose the first fret. **POS 1** shows frets 1–4 below the nut. Higher positions give you five rows: **POS 5** shows frets 5–9.
+
+Tap one of the first six black keys to select and hear a string. Turn red to change it, then tap again to listen. In the top row at **POS 5**, an **X** is silent, a **ring** plays the open string and a **filled dot** plays fret 5. Play any white key to preview the whole chord. Press red to exit.
+
+![A custom E minor chord at POS 5 with open G and notes at frets 5 and 9](manual/positions.png)
+
+When the screen says **POS**, grey slides your shape one fret at a time. Open and muted strings stay put. A shape using the fifth row stops at **POS 2** on the way down. Turning blue or ochre replaces the edit and returns grey to **GRIP**.
 
 **Chords and patterns are not saved across restarts.** Record the part to tape before switching off. Press **seq** on the sequencer page to bypass the pack without losing your work.
 

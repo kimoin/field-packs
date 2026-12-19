@@ -1,8 +1,9 @@
 // Fourteen white keys, each a chord. The colours on the right are the four knobs:
 // blue the root, ochre the type, grey the grip, red the note. Hold shift and
 // that column becomes the scale, swing, end or now, and a strum. Press ochre
-// for fitted or strict, grey to undo, red to hold. With shift, tap red to stop
-// or hold it and turn to edit the string selected with a black key.
+// for fitted or strict, red to hold. With shift, left removes a step, tap red to stop
+// or hold until EDIT pulses, then release both. Red edits the string, grey
+// moves the fret window while editing and on an edited key.
 
 #include "build_r6e_card.h"
 #include "shapes.h"
@@ -13,11 +14,13 @@ typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 
-enum { KEY_HELP = 0, KEY_T1 = 6, KEY_T2 = 7, KEY_T3 = 8, KEY_T4 = 9, KEY_SHIFT = 38, KEY_LEFT = 36, KEY_RIGHT = 37, KEY_BLUE_CLICK = 54, KEY_OCHRE = 62, KEY_GREY = 63, KEY_RED = 64 };
+enum { KEY_HELP = 0, KEY_T1 = 6, KEY_T2 = 7, KEY_T3 = 8, KEY_T4 = 9, KEY_SHIFT = 38, KEY_LEFT = 36, KEY_RIGHT = 37, KEY_BLUE_CLICK = 54, KEY_BLUE = 61, KEY_OCHRE = 62, KEY_GREY = 63, KEY_RED = 64 };
 enum { KNOB_BLUE = 0, KNOB_YELLOW = 1, KNOB_WHITE = 2, KNOB_RED = 3 };
-enum { CHART_X = 57, NUT_Y = 46, STRING_GAP = 43, FRET_GAP = 40, FRETS = 4, TEXT_X = 310 };
+enum { CHART_X = 57, NUT_Y = 46, STRING_GAP = 43, FRET_GAP = 40, FRETS = 5, LAST_BASE = 24 - FRETS + 1, TEXT_X = 310 };
 enum { KEYS = 14, STEP_MAX = 32, LENGTHS = 7, SCALES = 10 };
-enum { RED_UP, RED_TAP, RED_EDIT };
+enum { PICK_GATE = 96 }; // One beat per string, independent of step length.
+enum { RED_UP, RED_TAP, RED_EDIT, RED_LATCHED };
+enum { EDIT_DELAY = 600 };
 
 static const char LOG_FILE[] = "op1f/guitar_chords.cpp";
 extern "C" const Op1fCard op1f_card_guitar_chords OP1F_NAMED("op1f_card_guitar_chords");
@@ -48,18 +51,30 @@ static const char QUALITIES[GC_QUALITIES][6] = {
 };
 static const u8 WHITE[KEYS] = { 0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23 };
 static const u8 WHITE_CODE[KEYS] = { 39, 40, 41, 42, 28, 29, 30, 31, 48, 49, 50, 51, 52, 53 };
-static const u8 STRING_KEY[6] = { 1, 3, 5, 8, 10, 13 };
-static const u8 STRING_CODE[6] = { 13, 14, 15, 32, 22, 23 };
+static const u8 BLACK_KEY[10] = { 1, 3, 5, 8, 10, 13, 15, 17, 20, 22 };
+static const u8 BLACK_CODE[10] = { 13, 14, 15, 32, 22, 23, 24, 25, 26, 27 };
 static const char LENGTH_NAME[LENGTHS][5] = { "1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" };
 static const u16 LENGTH_PULSE[LENGTHS] = { 384, 192, 96, 48, 24, 12, 6 };
 
+// The last four kinds follow black keys 7..10 in order.
+enum { PICK, DOWNSTROKE, UPSTROKE, BRUSH_DOWN, BRUSH_UP, SLOW_DOWN, SLOW_UP };
+struct Step {
+    u8 mask, kind;    // A pick with no strings is a rest.
+    u8 when[5];       // Clock offsets after the first string, in stroke order.
+};
+
+struct Rake {
+    u32 start;
+    u8 mask, up, kind, due[6];
+};
+
 struct KeySlot {
     u8 root, quality, shape, len;
-    // Keep the stock grip as the reset point. The chart, picks and sequencer
-    // all use the same six positions: -1 muted, 0 open, 1..4 on the chart.
+    // -1 muted, 0 open, 1..5 relative to base (only 1..4 at the nut).
     signed char fret[6];
     u8 base, edited, name_root, name_type;
-    u8 step[STEP_MAX];  // One bit per picked string, zero for a rest.
+    const u8* fingers;
+    Step step[STEP_MAX];
 };
 
 // Keep shared state together: the loader relocates each absolute address.
@@ -72,12 +87,21 @@ struct GuitarChords {
     volatile u8 strings_down, gesture;
     volatile u16 white_held;
     volatile u32 struck_at[6];
-    volatile int swing;
-    u32 clock_from, span, rake_when, strum_last;
-    int offbeat, play_step, rake_i, clock_length;
-    int strum_dir, strum_rest, strum_string;
+    volatile int swing, octave;
+    volatile u32 pulse;
+    u32 clock_from, span, strum_last, strum_start;
+    int offbeat, play_step, clock_length;
+    int strum_dir, strum_rest, strum_count, strum_slot;
+    u8 remaining;
     int red_state, selected;
-    u8 sounding[6], rake_mask, fit_prev;
+    u32 red_start;
+    u16 preview;
+    u8 audition;
+    volatile int blue_held, scale_view;
+    u32 blue_start, blue_release;
+    u8 sounding[6], gate[6], fit_prev;
+    Rake pattern, live;
+    const Step* ahead;
     void *document, *controls, *guide;
     int showing_help;
     int stood;
@@ -115,11 +139,16 @@ static const u8* stock(const KeySlot& k) {
 
 static void restore(KeySlot& k) {
     const u8* raw = stock(k);
+    k.fingers = raw;
     k.base = (raw[0] & 15) + 1;
     for (int i = 0; i < 6; ++i) k.fret[i] = take(raw, 4 + 3 * i) - 1;
     k.edited = 0;
     k.name_root = k.root;
     k.name_type = k.quality;
+}
+
+static int fret_rows(int base) {
+    return base == 1 ? FRETS - 1 : FRETS;
 }
 
 static int absolute_fret(const KeySlot& k, int s) {
@@ -163,35 +192,71 @@ static int paint(void* canvas, int x, int y, const char* text, unsigned colour, 
 
 static void release_string(int s) {
     if (gc.sounding[s]) op1f_note_off(&op1f_card_guitar_chords, gc.sounding[s], 0);
-    gc.sounding[s] = 0;
+    gc.sounding[s] = gc.gate[s] = 0;
+    // A later pattern note on this string must survive the editor key-up.
+    gc.audition &= ~(1 << s);
+}
+
+static void release_notes() {
+    for (int s = 0; s < 6; ++s) release_string(s);
+    gc.pattern.mask = gc.live.mask = 0;
+    gc.ahead = 0;
+}
+
+static void cancel_ahead() {
+    if (gc.ahead) gc.pattern.mask = 0;
+    gc.ahead = 0;
 }
 
 static void silence(void) {
-    for (int s = 0; s < 6; ++s) release_string(s);
-    gc.rake_mask = 0;
+    release_notes();
     gc.strum_dir = 0;
 }
 
-static void edit_string(int step) {
-    gc.red_state = RED_EDIT;
-    KeySlot& k = gc.part[gc.key];
-    int s = gc.selected;
-    int fret = k.fret[s] + step;
-    fret = fret < -1 ? -1 : fret > FRETS ? FRETS : fret;
-    if (fret == k.fret[s]) return;
-    release_string(s);
-    k.fret[s] = fret;
+// Using an edit control before the hold completes keeps the quick,
+// momentary gesture. Only an uninterrupted hold latches the editor.
+static void use_edit() {
+    if (gc.red_state == RED_TAP) gc.red_state = RED_EDIT;
+}
 
-    // Match all distinct pitches, not just a subset. Try the starting root
-    // first so symmetric chords such as augmented triads keep their spelling.
-    const u8* raw = stock(k);
+static void leave_edit() {
+    if (gc.preview) silence();
+    for (int s = 0; gc.audition && s < 6; ++s)
+        if (gc.audition & (1 << s)) release_string(s);
+    gc.preview = 0;
+    gc.red_state = RED_UP;
+}
+
+// Only run after an edit. An exact match at the same absolute frets can
+// supply finger numbers, but must never replace the player's window.
+static void identify(KeySlot& k) {
+    k.edited = 1;
+    const u8* raw = gc_pack + GC_COUNTS;
+    for (int r = 0; r < GC_KEYS; ++r) {
+        for (int q = 0; q < GC_QUALITIES; ++q) {
+            int count = shape_count(r * GC_QUALITIES + q);
+            for (int n = 0; n < count; ++n, raw += 5) {
+                int i = 0;
+                for (; i < 6; ++i) {
+                    int f = take(raw, 4 + 3 * i) - 1;
+                    if (f > 0) f += raw[0] & 15;
+                    if (f != absolute_fret(k, i)) break;
+                }
+                if (i == 6) {
+                    k.fingers = raw;
+                    k.name_root = r;
+                    k.name_type = q;
+                    return;
+                }
+            }
+        }
+    }
+    k.fingers = 0;
+    // A familiar set of pitches can have a name without a known fingering.
     int tones = 0;
-    k.edited = 0;
     for (int i = 0; i < 6; ++i) {
-        if (k.fret[i] != take(raw, 4 + 3 * i) - 1) k.edited = 1;
         if (k.fret[i] >= 0) tones |= 1 << rel_pc(pitch_class(k, i), k.root);
     }
-    if (!k.edited) { restore(k); return; }
     for (int r = 0; r < GC_KEYS; ++r) {
         for (int q = 0; q < GC_QUALITIES; ++q) {
             if (tones != CHORD_MASK[q]) continue;
@@ -204,23 +269,53 @@ static void edit_string(int step) {
     k.name_type = GC_QUALITIES;
 }
 
-static void strike_one(int string, const KeySlot& k, unsigned velocity) {
+static void edit_string(int step) {
+    use_edit();
+    KeySlot& k = gc.part[gc.key];
+    int s = gc.selected;
+    int fret = k.fret[s] + step;
+    int rows = fret_rows(k.base);
+    fret = fret < -1 ? -1 : fret > rows ? rows : fret;
+    if (fret == k.fret[s]) return;
+    cancel_ahead();
+    release_string(s);
+    k.fret[s] = fret;
+    identify(k);
+}
+
+static void move_window(KeySlot& k, int step) {
+    use_edit();
+    int base = k.base + step;
+    base = base < 1 ? 1 : base > LAST_BASE ? LAST_BASE : base;
+    // Don't lose a finger or change the intervals when the nut returns.
+    if (base == 1) {
+        for (int s = 0; s < 6; ++s) if (k.fret[s] == FRETS) base = 2;
+    }
+    if (base == k.base) return;
+    silence();
+    k.base = base;
+    identify(k);
+}
+
+// A zero gate is reserved for held chords and editor previews with a key-up.
+static void strike_one(int string, const KeySlot& k, unsigned velocity, u8 gate = PICK_GATE) {
     // A pick on a muted string moves the X but still emits no note.
     gc.struck_at[string] = op1f_ms();
-    if (k.fret[string] < 0) return;
-    unsigned note = OPEN_MIDI[string] + absolute_fret(k, string);
     release_string(string);
-    if (op1f_note_on(&op1f_card_guitar_chords, note, velocity, 0)) gc.sounding[string] = (u8)note;
+    if (k.fret[string] < 0) return;
+    // Transpose new attacks only. Note-offs use the original sounding pitch.
+    unsigned note = OPEN_MIDI[string] + absolute_fret(k, string) + 12 * gc.octave;
+    // A different string may still own this pitch from the previous octave.
+    // The base rejects a second note-on until that pitch has been released.
+    for (int s = 0; s < 6; ++s) if (gc.sounding[s] == note) release_string(s);
+    if (op1f_note_on(&op1f_card_guitar_chords, note, velocity, 0)) {
+        gc.sounding[string] = (u8)note;
+        gc.gate[string] = gate;
+    }
 }
 
-static void arm_rake(u8 mask, u32 now) {
-    gc.rake_mask = mask;
-    gc.rake_i = 0;
-    gc.rake_when = now;
-}
-
-static void sound_mask(u8 mask, const KeySlot& k) {
-    for (int s = 0; s < 6; ++s) if (mask & (1 << s)) strike_one(s, k, 110);
+static void sound_mask(u8 mask, const KeySlot& k, u8 gate) {
+    for (int s = 0; s < 6; ++s) if (mask & (1 << s)) strike_one(s, k, 110, gate);
 }
 
 static u8 chord_strings(const KeySlot& k) {
@@ -231,7 +326,7 @@ static u8 chord_strings(const KeySlot& k) {
 
 static void keep(void) {
     KeySlot* k = &gc.part[gc.key];
-    gc.strum_dir = 0;
+    silence();
     k->root = (u8)gc.root;
     k->quality = (u8)gc.quality;
     k->shape = (u8)gc.shape;
@@ -283,13 +378,139 @@ static u8 fitted_mask(u8 mask, const KeySlot& k) {
     return picks;
 }
 
-static void begin_step(u8 mask, int at_once, const KeySlot& k) {
-    if (gc.fitted && mask) mask = fitted_mask(mask, k);
-    if (at_once) sound_mask(mask, k);
-    else arm_rake(mask, 0);
+// Keep the four brush keys independent of a playing pattern. Each gate belongs
+// to the note, not the string: a later pick cancels its pending note-off.
+static void play_due(Rake& r, const KeySlot& k) {
+    int age = (int)(gc.pulse - r.start);
+    if (age < 0) return;
+    for (int i = 0; r.mask && i < 6; ++i) {
+        int s = r.up ? 5 - i : i;
+        if (!(r.mask & (1 << s)) || age < r.due[s]) continue;
+        r.mask &= ~(1 << s);
+        u8 gate = PICK_GATE;
+        if (r.kind >= BRUSH_DOWN) {
+            int length = r.kind >= SLOW_DOWN ? 96 : 48;
+            gate = age < length ? length - age : 1;
+        }
+        strike_one(s, k, 104, gate);
+    }
 }
 
-static void start_sound(int i) {
+static void brush(Rake& r, const KeySlot& k, int kind, u8 mask, const u8* when, u32 span, u32 until_beat = 0) {
+    int up = kind == UPSTROKE || kind == BRUSH_UP || kind == SLOW_UP;
+    int preset = kind >= BRUSH_DOWN;
+    int sweep = kind == DOWNSTROKE || kind == UPSTROKE;
+    if (preset) mask = chord_strings(k);
+    int count = 0;
+    for (int m = mask; m; m &= m - 1) ++count;
+    // Fitted sweeps take consecutive playable strings from the chosen edge.
+    // Never duplicate a string to make up for a shorter grip.
+    if (sweep && gc.fitted) mask = chord_strings(k);
+    else if (sweep) mask &= chord_strings(k);
+    r.mask = 0;
+    r.up = up;
+    r.kind = kind;
+    r.start = gc.pulse;
+    // Both pairs sweep the same strings. Narrow the spacing on short steps.
+    int gap = 2;
+    if (preset) {
+        gap = kind >= SLOW_DOWN ? 9 : 3;
+        while (gap > 1 && count > 1 && (u32)(gap * (count - 1)) >= span) --gap;
+    }
+    int n = 0, shrink = 0;
+    u32 last = 0;
+    // Preserve the rhythm of a hand sweep, halving it to fit shorter steps.
+    if (sweep && count > 1) {
+        while ((u32)(when[count - 2] >> shrink) >= span) ++shrink;
+    }
+    u8 pending = 0;
+    for (int i = 0; i < 6 && n < count; ++i) {
+        int s = up ? 5 - i : i;
+        if (!(mask & (1 << s))) continue;
+        u32 delay = sweep && n ? when[n - 1] >> shrink : n * gap;
+        if (sweep && n && delay <= last) delay = last + 1;
+        // Offsets are bytes. Reserve a tick for each remaining string so
+        // a slow sweep can't wrap the final attack back to the first one.
+        u32 limit = 255 - (count - n - 1);
+        if (delay > limit) delay = limit;
+        last = delay < span ? delay : span - 1;
+        r.due[s] = last;
+        pending |= 1 << s;
+        ++n;
+    }
+    r.mask = pending;
+    if (until_beat) {
+        // Centre the actual sweep, including uneven hand-recorded spacing.
+        r.start += until_beat - (last + 1) / 2;
+        return;
+    }
+    play_due(r, k);
+}
+
+static void begin_step(const Step& step, int at_once, const KeySlot& k) {
+    u8 mask = step.mask;
+    if (step.kind == PICK && gc.fitted && mask) mask = fitted_mask(mask, k);
+    if (at_once && step.kind == PICK) {
+        sound_mask(mask, k, PICK_GATE);
+        return;
+    }
+    // A queued key arriving on the boundary has no lead-in time left.
+    u32 span = at_once && !gc.need_sync ? 1 : gc.span;
+    // A cold start has no lead-in. Reserve the last quarter of the step
+    // for the next stroke, including a possible repeat of a one-step loop.
+    if (at_once && step.kind >= SLOW_DOWN && (k.len == 1 || k.step[1].kind != PICK))
+        span -= (span - 1) >> 2;
+    brush(gc.pattern, k, step.kind, mask, step.when, span);
+}
+
+// Commit at the first incoming attack. Step zero is still ahead, so the
+// existing END release rules will finish the new pattern, even on key-up.
+static void enter_strum(int key, u32 left) {
+    show_key(key);
+    gc.play_key = key;
+    gc.play_step = -1;
+    gc.queued = -1;
+    gc.strum_dir = gc.live.mask = 0;
+    // Let the second half replace its strings after the beat. Strings left
+    // out of the new grip or hand sweep still stop at the boundary.
+    for (int s = 0; s < 6; ++s) {
+        u32 end = left;
+        if ((gc.pattern.mask & (1 << s)) && gc.pattern.due[s] > end) end = gc.pattern.due[s];
+        if (gc.sounding[s] && (!gc.gate[s] || gc.gate[s] > end)) gc.gate[s] = end;
+    }
+}
+
+// Reuse the pattern rake after the current stroke finishes. Until the first
+// attack, changing or releasing the queued key can still replace this plan.
+static void play_pattern(const KeySlot& k) {
+    int i = gc.play_step + 1;
+    int queued = i >= k.len ? gc.queued : -1;
+    const KeySlot& target = queued >= 0 ? gc.part[queued] : k;
+    const Step* next = i < k.len ? &k.step[i] : 0;
+    if (!next && target.len && (gc.white_held || gc.hold_mode)) next = &target.step[0];
+    if (gc.ahead && gc.ahead != next) cancel_ahead();
+    u32 left = gc.clock_from + gc.span - gc.pulse;
+    if (!gc.ahead) {
+        if (gc.pattern.mask) play_due(gc.pattern, k);
+        if (gc.pattern.mask || !next || next->kind == PICK) return;
+        gc.ahead = next;
+        // Keep both halves clear of other attacks. Swing can leave much
+        // less room after the beat, and a late key press less before it.
+        u32 room = 2 * left - 1;
+        u32 after = 2 * LENGTH_PULSE[gc.clock_length] - gc.span;
+        if (room > gc.span) room = gc.span;
+        if (next->kind >= SLOW_DOWN && room > after) room = after;
+        if (room > 2 * after) room = 2 * after;
+        brush(gc.pattern, target, next->kind, next->mask, next->when, room, left);
+    }
+    if (!gc.pattern.mask || (int)(gc.pulse - gc.pattern.start) < 0) return;
+    if (queued >= 0) enter_strum(queued, left);
+    play_due(gc.pattern, target);
+}
+
+static u32 long_step(u32 pulses);
+
+static void start_sound(int i, int on_boundary = 0) {
     silence();
     show_key(i);
     KeySlot& k = gc.part[i];
@@ -297,16 +518,23 @@ static void start_sound(int i) {
     gc.queued = -1;
     if (k.len) {
         gc.play_step = 0;
-        gc.need_sync = 1;
+        gc.need_sync = !on_boundary;
         gc.fit_prev = 255;
+        if (!on_boundary) gc.span = long_step(LENGTH_PULSE[gc.length]);
         begin_step(k.step[0], 1, k);
     } else {
-        sound_mask(chord_strings(k), k);
+        sound_mask(chord_strings(k), k, 0);
     }
 }
 
 static void release_white(int i) {
     int n;
+    if (gc.preview & (1u << i)) {
+        gc.preview &= ~(1u << i);
+        if (!gc.preview) silence();
+        return;
+    }
+    if (!(gc.white_held & (1u << i))) return;
     gc.white_held &= ~(1u << i);
     if (gc.hold_mode) return;
     for (n = 0; n < KEYS; ++n) if (gc.white_held & (1u << n)) break;
@@ -320,12 +548,23 @@ static void release_white(int i) {
         if (n != gc.play_key) start_sound(n);
         return;
     }
-    gc.play_key = -1;
     gc.queued = -1;
-    silence();
+    if (gc.at_end && gc.play_key >= 0 && gc.part[gc.play_key].len) return;
+    gc.play_key = -1;
+    release_notes();
 }
 
 static void press_white(int i) {
+    if (gc.red_state == RED_LATCHED) {
+        // Audition the selected chord, never another key's pattern or HOLD.
+        gc.play_key = gc.queued = -1;
+        gc.white_held = 0;
+        gc.preview |= 1u << i;
+        silence();
+        const KeySlot& k = gc.part[gc.key];
+        sound_mask(chord_strings(k), k, 0);
+        return;
+    }
     gc.white_held |= 1u << i;
     if (gc.play_key >= 0 && gc.play_key != i && gc.part[gc.play_key].len > 0 && gc.at_end) {
         gc.queued = i;
@@ -340,19 +579,31 @@ static void on_string(int string, int down, int shifted) {
     u8 bit = (u8)(1 << string);
     if (down) {
         gc.selected = string;
-        if (gc.red_state) { gc.red_state = RED_EDIT; return; }
+        strike_one(string, gc.part[gc.key], 104, gc.red_state ? 0 : PICK_GATE);
+        if (gc.red_state) {
+            use_edit();
+            if (!gc.preview && gc.sounding[string]) gc.audition |= bit;
+            return;
+        }
         gc.strings_down = (u8)(gc.strings_down | bit);
-        strike_one(string, gc.part[gc.key], 104);
         if (shifted || gc.shift_held) gc.gesture |= bit;
+    } else if (gc.audition & bit) {
+        release_string(string);
     } else {
         gc.strings_down = (u8)(gc.strings_down & (u8)~bit);
         if (!gc.strings_down && shifted) commit_gesture();
     }
 }
 
-static void append_step(u8 mask) {
-    KeySlot* k = &gc.part[gc.key];
-    if (k->len < STEP_MAX) k->step[k->len++] = mask;
+static int append_step(u8 mask, u8 kind = PICK) {
+    gc.strum_dir = 0;
+    KeySlot& k = gc.part[gc.key];
+    if (k.len >= STEP_MAX) return -1;
+    int slot = k.len;
+    k.step[slot].mask = mask;
+    k.step[slot].kind = kind;
+    k.len = slot + 1;
+    return slot;
 }
 
 static void commit_gesture(void) {
@@ -362,32 +613,57 @@ static void commit_gesture(void) {
 }
 
 static void drop_last(void) {
+    gc.strum_dir = 0;
     KeySlot* k = &gc.part[gc.key];
     if (!k->len) return;
     k->len--;
+    if (gc.ahead == &k->step[k->len]) cancel_ahead();
 }
 
-// A sweep is live only. Each detent picks the next sounding string; a
-// reversal or a pause starts a fresh sweep from the appropriate edge.
+static void on_black(int index, int down, int shifted) {
+    if (index < 6) {
+        on_string(index, down, shifted);
+        return;
+    }
+    if (!down || gc.red_state) return;
+    int kind = BRUSH_DOWN + index - 6;
+    if (shifted) append_step(0, kind);
+    brush(gc.live, gc.part[gc.key], kind, 0, 0, 48);
+}
+
+// Only a new gesture reloads the strings. Extra travel past the last string
+// belongs to this sweep, even when it arrives in later encoder events.
 static void play_strum(int raw) {
     if (!raw) return;
+    KeySlot& k = gc.part[gc.key];
     int dir = raw > 0 ? 1 : -1;
     u32 now = op1f_ms();
     if (dir != gc.strum_dir || now - gc.strum_last >= 460) {
-        gc.strum_dir = dir;
-        gc.strum_string = dir > 0 ? 0 : 5;
+        gc.remaining = chord_strings(k);
+        gc.strum_count = 0;
         gc.strum_rest = 0;
     }
     gc.strum_last = now;
-    if ((unsigned)gc.strum_string >= 6) return;
+    gc.strum_dir = dir;
+    if (!gc.remaining) return;
     gc.strum_rest += raw * dir;
-    const KeySlot& k = gc.part[gc.key];
-    u8 playable = chord_strings(k);
-    while (gc.strum_rest >= 1024 && (unsigned)gc.strum_string < 6) {
-        int s = gc.strum_string;
-        gc.strum_string += dir;
-        if (!(playable & (1 << s))) continue;
+    while (gc.remaining && gc.strum_rest >= 1024) {
         gc.strum_rest -= 1024;
+        int s = dir > 0 ? 0 : 5;
+        while (!(gc.remaining & (1 << s))) s += dir;
+        gc.remaining &= ~(1 << s);
+        if (!gc.strum_count) {
+            gc.strum_start = gc.pulse;
+            gc.strum_slot = append_step(1 << s, dir > 0 ? DOWNSTROKE : UPSTROKE);
+            gc.strum_dir = dir;
+        } else if (gc.strum_slot >= 0) {
+            Step& step = k.step[gc.strum_slot];
+            if (gc.ahead == &step) cancel_ahead();
+            u32 dt = gc.pulse - gc.strum_start;
+            step.when[gc.strum_count - 1] = dt > 255 ? 255 : dt;
+            step.mask |= 1 << s;
+        }
+        ++gc.strum_count;
         strike_one(s, k, 108);
     }
 }
@@ -399,7 +675,7 @@ static void bind_labels() {
         "turn\0shift turn\0press\0shift press\0"
         "root\0scale\0\0lock\0"
         "type\0swing\0fit\0\0"
-        "grip\0when\0undo\0\0"
+        "grip\0when\0\0\0"
         "note\0strum\0hold\0stop/edit\0"
         "root\0third\0fifth\0" "7th+";
     gc.controls = op1f_node(gc.document, "panel");
@@ -446,9 +722,15 @@ static void label(const char* id, const char* a, const char* b = "") {
     op1f_text(gc.document, id, text, 0);
 }
 
-static void panel(void* canvas, int shifted, const KeySlot& k) {
+static void panel(void* canvas, int shifted, const KeySlot& k, u32 ms) {
     char buf[3];
-    op1f_text_set(gc.document, "f", digits(k.base, buf), 0, OP1F_CENTRE);
+    op1f_text_set(gc.document, "f", k.base == 1 ? "1" : "", 0, OP1F_CENTRE);
+    op1f_text_set(gc.document, "hi", k.base == 1 ? "" : digits(k.base, buf), 0, OP1F_CENTRE);
+    int oct = gc.octave;
+    buf[0] = oct < 0 ? '-' : '+';
+    buf[1] = (char)('0' + (oct < 0 ? -oct : oct));
+    buf[2] = 0;
+    op1f_text_set(gc.document, "oct", oct ? buf : "", 0, OP1F_CENTRE);
     if (k.name_type == GC_QUALITIES) {
         paint(canvas, TEXT_X, 12, "CUSTOM", IVORY, 4);
     } else {
@@ -459,18 +741,35 @@ static void panel(void* canvas, int shifted, const KeySlot& k) {
         paint(canvas, TEXT_X + w + 6, 47 - size * 7, type, shifted ? IVORY : HONEY, size);
     }
     op1f_paint_box(canvas, TEXT_X, 54, 164, 2, WAX);
-    if (gc.red_state) label("s", "black keys");
-    else if (gc.scale_on) {
-        disc(canvas, 463, 69, 7, DENIM);
-        disc(canvas, 463, 69, 4, BLACK);
-        op1f_paint_box(canvas, 454, 71, 19, 12, DENIM);
+    if (gc.red_state) label("s", "string", digits(6 - gc.selected, buf));
+    else if (gc.scale_on || gc.scale_view) {
+        if (gc.scale_view) {
+            for (int x = -10; x <= 10; ++x) {
+                int h = 6 - ((x * x) >> 4);
+                op1f_paint_box(canvas, 439 + x, 72 - h, 1, 2, DENIM);
+                op1f_paint_box(canvas, 439 + x, 72 + h, 1, 2, DENIM);
+            }
+            disc(canvas, 439, 73, 3, DENIM);
+        }
+        if (gc.scale_on) {
+            disc(canvas, 463, 69, 7, DENIM);
+            disc(canvas, 463, 69, 4, BLACK);
+            op1f_paint_box(canvas, 454, 71, 19, 12, DENIM);
+        }
         label("s", ROOTS[gc.sroot], SCALE_NAME[gc.stype]);
     } else label("s", "scale off");
-    label("fit", gc.fitted ? "fitted" : "strict");
+    if (gc.red_state == RED_LATCHED) {
+        label("fit", "");
+        // Two-second pulse. Keep the lettering visible at the dimmest point.
+        int phase = ((ms - gc.red_start - EDIT_DELAY) >> 3) & 255;
+        int fade = phase < 128 ? phase : 255 - phase;
+        fade -= fade >> 2;
+        paint(canvas, 404, 123, "EDIT", OP1F_COLOUR(255 - fade, 85 - (fade >> 1), 53 - (fade >> 2)));
+    } else label("fit", gc.fitted ? "fitted" : "strict");
     if (gc.red_state) {
         int fret = absolute_fret(k, gc.selected);
         label("m", "");
-        label("g", "string", digits(6 - gc.selected, buf));
+        label("g", "pos", digits(k.base, buf));
         label("k", "key", digits(gc.key + 1, buf));
         if (fret > 0) label("n", "fret", digits(fret, buf));
         else label("n", fret ? "mute" : "open");
@@ -482,19 +781,22 @@ static void panel(void* canvas, int shifted, const KeySlot& k) {
     } else {
         char grip[] = { (char)('1' + k.shape), '/', (char)('0' + shape_count(k.root * GC_QUALITIES + k.quality)), 0 };
         label("m", "");
-        if (k.edited) label("g", "edited");
+        if (k.edited) label("g", "pos", digits(k.base, buf));
         else label("g", "grip ", grip);
         label("k", "key", digits(gc.key + 1, buf));
         label("n", LENGTH_NAME[gc.length], gc.hold_mode ? " hold" : "");
     }
     op1f_paint_box(canvas, TEXT_X, 183, 164, 2, WAX);
     int steps = k.len;
-    label("p", digits(steps, buf), steps == 1 ? "step" : "steps");
+    if (gc.red_state == RED_LATCHED) label("p", "red exits");
+    else label("p", digits(steps, buf), steps == 1 ? "step" : "steps");
     if (gc.play_key == gc.key) {
         for (int i = 0; i < 10; ++i)
             op1f_paint_box(canvas, 462 + i, 195 + i, 1, 19 - 2 * i, HONEY);
     }
 }
+
+static int tone_in_scale(int pc);
 
 static void draw(void* canvas, int shifted, u32 ms) {
     // The document is painted before the canvas callback: switch its groups
@@ -507,17 +809,20 @@ static void draw(void* canvas, int shifted, u32 ms) {
     }
     if (help) { paint_help(canvas); return; }
     const KeySlot& k = gc.part[gc.key];
-    const u8* raw = stock(k);
+    const u8* raw = k.fingers;
     int base = k.base;
-    panel(canvas, shifted, k);
+    panel(canvas, shifted, k, ms);
 
-    // The top edge stays heavier on higher grips, but only fret one has a nut.
+    // Above position one the X/O strip becomes the first playable row.
     const int left = CHART_X - 14, width = STRING_GAP * 5 + 29;
-    op1f_paint_box(canvas, left, NUT_Y, width, FRET_GAP * FRETS, BOARD);
-    int top = base == 1 ? 10 : 6;
-    op1f_paint_box(canvas, left, NUT_Y - top, width, top, base == 1 ? IVORY : ASH);
-    for (int fret = 1; fret <= FRETS; ++fret)
-        op1f_paint_box(canvas, left, NUT_Y + fret * FRET_GAP, width, 3, STEEL);
+    int rows = fret_rows(base);
+    int top = base == 1 ? NUT_Y : NUT_Y - FRET_GAP;
+    int first = top + FRET_GAP / 2 + 1;
+    op1f_paint_box(canvas, left, top, width, FRET_GAP * rows, BOARD);
+    if (base == 1) op1f_paint_box(canvas, left, top - 10, width, 10, IVORY);
+    else op1f_paint_box(canvas, left, top - 3, width, 3, STEEL);
+    for (int fret = 1; fret <= rows; ++fret)
+        op1f_paint_box(canvas, left, top + fret * FRET_GAP, width, 3, STEEL);
     for (int string = 0; string < 6; ++string) {
         int sx = CHART_X + string * STRING_GAP;
         int fret = k.fret[string];
@@ -525,21 +830,34 @@ static void draw(void* canvas, int shifted, u32 ms) {
         int selected = gc.red_state && gc.selected == string;
         unsigned ink = selected || (gc.strings_down & (1 << string)) ? POPPY : ASH;
         if (selected) op1f_paint_box(canvas, sx - 10, 214, 21, 4, POPPY);
-        op1f_paint_box(canvas, sx - (gauge >> 1), NUT_Y, gauge, FRET_GAP * FRETS, ink);
+        op1f_paint_box(canvas, sx - (gauge >> 1), top, gauge, FRET_GAP * rows, ink);
+        if (gc.scale_view) {
+            int pc = OPEN_PC[string] + base;
+            for (int row = 1; row <= rows; ++row, ++pc) {
+                while (pc >= 12) pc -= 12;
+                if (row == fret || !tone_in_scale(pc)) continue;
+                int y = first + (row - 1) * FRET_GAP;
+                disc(canvas, sx, y, 4, IVORY);
+                disc(canvas, sx, y, 2, BOARD);
+            }
+        }
         // Damped sideways vibration, independent of tempo and key release.
         static const signed char wobble[] = { 3, -3, 2, -2, 1, -1 };
         u32 age = (ms - gc.struck_at[string]) >> 4;
         if (age < sizeof wobble) sx += wobble[age];
-        if (fret < 0) {
-            paint(canvas, sx - 7, 9, "X", selected ? POPPY : ASH);
-        } else if (!fret) {
-            disc(canvas, sx, 19, 10, tone_colour(k, string));
-            disc(canvas, sx, 19, 6, BLACK);
+        if (fret <= 0) {
+            int cy = base == 1 ? 19 : first;
+            if (base != 1) disc(canvas, sx, cy, 14, BOARD);
+            if (fret < 0) paint(canvas, sx - 7, cy - 10, "X", selected ? POPPY : ASH);
+            else {
+                disc(canvas, sx, cy, 10, tone_colour(k, string));
+                disc(canvas, sx, cy, 6, BLACK);
+            }
         } else {
-            int cy = NUT_Y + (fret - 1) * FRET_GAP + FRET_GAP / 2 + 1;
+            int cy = first + (fret - 1) * FRET_GAP;
             disc(canvas, sx, cy, 18, BOARD);
             disc(canvas, sx, cy, 16, tone_colour(k, string));
-            int finger = k.edited ? 0 : take(raw, 22 + 3 * string);
+            int finger = raw ? take(raw, 22 + 3 * string) : 0;
             if (finger >= 1 && finger <= 4) {
                 char mark[] = { (char)('0' + finger), 0 };
                 paint(canvas, sx - 7, cy - 10, mark, BOARD);
@@ -571,7 +889,7 @@ extern "C" void guitar_chords_frame(const Op1fFrame* now) {
     wake();
     if (gc.said == 1) {
         gc.said = 2;
-        op1f_log(3, LOG_FILE, 1, "guitar chords: version 12");
+        op1f_log(3, LOG_FILE, 1, "guitar chords: version 13");
         gc.document = op1f_picture(&op1f_card_guitar_chords, "chords.svg");
         if (gc.document) bind_labels();
     }
@@ -582,7 +900,16 @@ extern "C" void guitar_chords_frame(const Op1fFrame* now) {
     }
     if (now->page != &op1f_card_guitar_chords) {
         gc.help_held = 0;
-        gc.red_state = RED_UP;
+        gc.blue_held = 0;
+        leave_edit();
+    } else if (gc.red_state == RED_TAP && now->ms - gc.red_start >= EDIT_DELAY) {
+        gc.red_state = RED_LATCHED;
+        gc.queued = -1;
+        gc.gesture = 0;
+    }
+    if (gc.blue_held == 1 && now->ms - gc.blue_start >= 600) {
+        gc.blue_held = 2;
+        gc.scale_view ^= 1;
     }
     if (now->page == &op1f_card_guitar_chords && now->canvas) draw(now->canvas, now->shift, now->ms);
 }
@@ -691,6 +1018,7 @@ extern "C" int guitar_chords_input(const Op1fInput* e) {
     if (e->what == (u32)OP1F_TURN) {
         int step = e->turn < 0 ? -((-(e->turn)) >> 10) : e->turn >> 10;
         int n, shifted = e->shift || gc.shift_held;
+        if (gc.red_state == RED_LATCHED && e->key != KNOB_RED && e->key != KNOB_WHITE) return 1;
         if (e->key == (u32)KNOB_RED) {
             if (gc.red_state) edit_string(step);
             else if (shifted) play_strum(e->turn);
@@ -698,13 +1026,14 @@ extern "C" int guitar_chords_input(const Op1fInput* e) {
             return 1;
         }
         if (step == 0) return 1;
-        const KeySlot& k = gc.part[gc.key];
+        KeySlot& k = gc.part[gc.key];
         if (!shifted && k.edited && k.name_type != GC_QUALITIES &&
             (e->key == KNOB_BLUE || e->key == KNOB_YELLOW)) {
             gc.root = k.name_root;
             gc.quality = k.name_type;
         }
         if (e->key == (u32)KNOB_BLUE) {
+            gc.blue_held = 0;
             if (shifted) step_scale(step);
             else if (gc.scale_on) step_locked_root(step);
             else { gc.root = wrap(gc.root, step, GC_KEYS); gc.shape = 0; keep(); }
@@ -716,8 +1045,8 @@ extern "C" int guitar_chords_input(const Op1fInput* e) {
             else { gc.quality = wrap(gc.quality, step, GC_QUALITIES); gc.shape = 0; keep(); }
         }
         else if (e->key == (u32)KNOB_WHITE) {
-            if (shifted) gc.at_end ^= 1;
-            else if (k.edited) keep();
+            if (gc.red_state || (!shifted && k.edited)) move_window(k, step);
+            else if (shifted) gc.at_end ^= 1;
             else {
                 n = shape_count(gc.root * GC_QUALITIES + gc.quality);
                 if (n < 1) n = 1;
@@ -730,12 +1059,30 @@ extern "C" int guitar_chords_input(const Op1fInput* e) {
     if (e->what == (u32)OP1F_DOWN || e->what == (u32)OP1F_DOWN_SHIFT) {
         u32 key = e->key;
         int shifted = e->shift || gc.shift_held;
-        if (key == (u32)KEY_SHIFT) gc.shift_held = 1;
-        if (key == (u32)KEY_BLUE_CLICK && shifted) { gc.scale_on ^= 1; return 1; }
-        if (key == (u32)KEY_GREY) { drop_last(); return 1; }
-        if (key == (u32)KEY_OCHRE) { gc.fitted ^= 1; return 1; }
+        if (key == KEY_SHIFT) {
+            gc.shift_held = 1;
+            return OP1F_SEEN; // Receive release even between two quick partial sweeps.
+        }
+        if (gc.red_state == RED_LATCHED) {
+            if (key == KEY_RED) { leave_edit(); return 1; }
+            if (key == KEY_OCHRE || key == KEY_BLUE || key == KEY_BLUE_CLICK ||
+                key == KEY_LEFT || key == KEY_RIGHT) return 1;
+        }
+        if (key == KEY_BLUE && shifted) {
+            gc.blue_start = op1f_ms();
+            gc.blue_held = 1;
+            return 1;
+        }
+        if (key == KEY_BLUE_CLICK && shifted) {
+            // The firmware may also send a click when the physical press ends.
+            if (!gc.blue_held && op1f_ms() - gc.blue_release > 100) gc.scale_on ^= 1;
+            return 1;
+        }
+        if (key == KEY_GREY) return 1;
+        if (key == (u32)KEY_OCHRE) { gc.fitted ^= 1; cancel_ahead(); return 1; }
         if (key == (u32)KEY_RED) {
             if (shifted) {
+                gc.red_start = op1f_ms();
                 gc.red_state = RED_TAP;
                 gc.strum_dir = 0;
                 return 1;
@@ -745,10 +1092,16 @@ extern "C" int guitar_chords_input(const Op1fInput* e) {
             return 1;
         }
         if (key == (u32)KEY_T1 || key == (u32)KEY_T2 || key == (u32)KEY_T3 || key == (u32)KEY_T4) return 1;
-        if (key == (u32)KEY_RIGHT && e->shift && !gc.strings_down && !gc.gesture) { append_step(0); return 1; }
-        if (key == (u32)KEY_LEFT && e->shift) { drop_last(); return 1; }
+        if (key == KEY_LEFT || key == KEY_RIGHT) {
+            if (!shifted) {
+                int oct = gc.octave + (key == KEY_LEFT ? -1 : 1);
+                if (oct >= -3 && oct <= 3) gc.octave = oct;
+            } else if (key == KEY_LEFT) drop_last();
+            else if (!gc.strings_down && !gc.gesture) append_step(0);
+            return 1;
+        }
         for (int i = 0; i < KEYS; ++i) if (key == (u32)WHITE_CODE[i]) { press_white(i); return 1; }
-        for (int i = 0; i < 6; ++i) if (key == (u32)STRING_CODE[i]) { on_string(i, 1, e->shift); return 1; }
+        for (int i = 0; i < 10; ++i) if (key == BLACK_CODE[i]) { on_black(i, 1, shifted); return 1; }
     }
     if (e->what == (u32)OP1F_UP && e->key == (u32)KEY_SHIFT) {
         gc.shift_held = 0;
@@ -757,18 +1110,23 @@ extern "C" int guitar_chords_input(const Op1fInput* e) {
     }
     if (e->what == (u32)OP1F_UP) {
         u32 key = e->key;
-        // Either release order ends the gesture. Only an unused press stops.
-        if (gc.red_state && (key == KEY_RED || key == KEY_SHIFT)) {
+        if (gc.blue_held && (key == KEY_BLUE || key == KEY_SHIFT)) {
+            gc.blue_release = op1f_ms();
+            if (gc.blue_held == 1) gc.scale_on ^= 1;
+            gc.blue_held = 0;
+        }
+        // Either release order is safe. A latched edit ends on a new press.
+        if (gc.red_state != RED_LATCHED && (key == KEY_RED || key == KEY_SHIFT)) {
             if (gc.red_state == RED_TAP) {
                 gc.play_key = gc.queued = -1;
                 silence();
             }
-            gc.red_state = RED_UP;
+            leave_edit();
         }
         if (key == (u32)KEY_T1 || key == (u32)KEY_T2 || key == (u32)KEY_T3 || key == (u32)KEY_T4) return 1;
         if (key == (u32)KEY_GREY || key == (u32)KEY_OCHRE || key == (u32)KEY_RED || key == (u32)KEY_BLUE_CLICK) return 1;
         for (int i = 0; i < KEYS; ++i) if (key == (u32)WHITE_CODE[i]) { release_white(i); return 1; }
-        for (int i = 0; i < 6; ++i) if (key == (u32)STRING_CODE[i]) { on_string(i, 0, e->shift); return 1; }
+        for (int i = 0; i < 10; ++i) if (key == BLACK_CODE[i]) { on_black(i, 0, e->shift); return 1; }
     }
     return 0;
 }
@@ -780,8 +1138,8 @@ extern "C" void guitar_chords_run(unsigned host, unsigned how) {
     if (!gc.seq_on) {
         gc.play_key = gc.queued = -1;
         gc.white_held = gc.strings_down = gc.gesture = 0;
-        gc.shift_held = gc.help_held = 0;
-        gc.red_state = RED_UP;
+        gc.shift_held = gc.help_held = gc.blue_held = 0;
+        leave_edit();
         silence();
     }
     gc.clock_from = 0;
@@ -801,9 +1159,9 @@ extern "C" int guitar_chords_key(const Op1fKey* e) {
     wake();
     down = e->what == (u32)OP1F_DOWN;
     if (!down && e->what != (u32)OP1F_UP) return 0;
-    for (string = 0; string < 6; ++string) {
-        if (e->key != (int)STRING_KEY[string]) continue;
-        on_string(string, down, gc.shift_held);
+    for (string = 0; string < 10; ++string) {
+        if (e->key != BLACK_KEY[string]) continue;
+        on_black(string, down, e->shift || gc.shift_held);
         return 1;
     }
     for (i = 0; i < KEYS; ++i) {
@@ -829,6 +1187,9 @@ extern "C" void guitar_chords_tick(const Op1fTick* now) {
     KeySlot* part;
     if (!gc.seq_on || now->bytes < 32) return;
     wake();
+    gc.pulse = now->count;
+    for (int s = 0; s < 6; ++s) if (gc.gate[s] && !--gc.gate[s]) release_string(s);
+    if (gc.live.mask) play_due(gc.live, gc.part[gc.key]);
     int playing = gc.play_key;
     if (playing < 0) return;
     if (now->jumped) gc.play_step = -1;
@@ -836,6 +1197,7 @@ extern "C" void guitar_chords_tick(const Op1fTick* now) {
     if (length_at < 0 || length_at >= LENGTHS) length_at = 3;
     pulses = LENGTH_PULSE[length_at];
     if (gc.need_sync || now->jumped || gc.clock_length != length_at) {
+        cancel_ahead();
         gc.need_sync = 0;
         gc.clock_from = now->count;
         gc.clock_length = length_at;
@@ -852,33 +1214,30 @@ extern "C" void guitar_chords_tick(const Op1fTick* now) {
     if (now->count - gc.clock_from >= gc.span) gc.clock_from = now->count;
     part = &gc.part[playing];
     int next = gc.queued;
-    if (next >= 0) {
-        int done = part->len < 1 || (step > 0 && gc.play_step >= 0 && gc.play_step + step >= part->len);
-        if (!gc.at_end || done) {
-            start_sound(next);
-            if (done && step) gc.need_sync = 0;
+    int done = !part->len || (step && gc.play_step >= 0 && gc.play_step + step >= part->len);
+    if (!gc.at_end || done) {
+        if (next >= 0) {
+            start_sound(next, done && step);
+            return;
+        }
+        if (!gc.white_held && !gc.hold_mode) {
+            gc.play_key = -1;
+            release_notes();
             return;
         }
     }
     if (part->len < 1) return;
-    if (gc.play_step < 0) {
+    if (gc.play_step < 0 && !gc.ahead) {
         gc.play_step = 0;
         begin_step(part->step[0], 0, *part);
     } else if (step) {
         gc.play_step += step;
         while (gc.play_step >= part->len) gc.play_step -= part->len;
         if (gc.play_step == 0) gc.fit_prev = 255;
-        begin_step(part->step[gc.play_step], 0, *part);
+        const Step& current = part->step[gc.play_step];
+        // A prepared stroke continues across the beat without restarting.
+        if (step != 1 || gc.ahead != &current) begin_step(current, 0, *part);
+        gc.ahead = 0;
     }
-    if (gc.rake_mask && gc.rake_when == 0) gc.rake_when = now->count;
-    u32 elapsed = now->count - gc.clock_from;
-    while (gc.rake_mask && (gc.rake_i == 0 || now->count - gc.rake_when >= 2 || elapsed + 1 >= gc.span)) {
-        while (gc.rake_i < 6 && (gc.rake_mask & (u8)(1 << gc.rake_i)) == 0) gc.rake_i++;
-        if (gc.rake_i >= 6) { gc.rake_mask = 0; break; }
-        strike_one(gc.rake_i, *part, 104);
-        gc.rake_mask = (u8)(gc.rake_mask & (u8)~(1 << gc.rake_i));
-        gc.rake_i++;
-        if (gc.rake_i == 1) gc.rake_when = now->count;
-        else gc.rake_when += 2;
-    }
+    play_pattern(*part);
 }

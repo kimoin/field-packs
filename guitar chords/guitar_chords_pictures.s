@@ -9,7 +9,7 @@
 .global op1f_art_guitar_chords
 .type op1f_art_guitar_chords, STT_OBJECT
 op1f_art_guitar_chords:
-    .long 0x31545241, 1, 1783, 12
+    .long 0x31545241, 1, 1837, 13
     .ascii "guitar chords"
     .fill 3, 1, 0
 .global op1f_art_guitar_chords_path
@@ -18,5 +18,5 @@ op1f_art_guitar_chords_path:
     .fill 48, 1, 0
     .ascii "chords.svg"
     .fill 14, 1, 0
-    .long 0, 1783, 0xd57fd5d5    /* guitar chords/chords.svg */
+    .long 0, 1837, 0x9e80c632    /* guitar chords/chords.svg */
 .size op1f_art_guitar_chords, .-op1f_art_guitar_chords

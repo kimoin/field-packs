@@ -1,7 +1,7 @@
 {
-  "about": "Each of the fourteen white keys has its own chord and picking pattern of up to 32 steps. Blue sets the root, ochre the type, grey the grip, red the note length. Hold shift and the knobs set the scale, swing, end or now, and a live strum. Press ochre for fitted or strict, grey to undo a step, red to hold playback. With shift, tap red to stop or hold red down, select any string with the first six black keys and turn red to change its fret. Turn grey without shift to restore the grip. Shift and a press of blue toggles scale lock. The first six black keys pick the strings. Hold shift to add a pick to the pattern. Strumming and editing never add steps. Hold help for the knobs and chord colours. SEQ OFF returns the keyboard to normal playing. It needs the base and changes no place of the firmware.",
+  "about": "Each white key holds a chord and up to 32 steps. The first six black keys pick strings. Keys 7 and 8 strum down and up. Keys 9 and 10 strum down and up more slowly. Hold shift to record picks and strokes, or turn red with shift to record a sweep. Blue sets the root, ochre the type, grey the grip and red the step length. The arrows change octave. With shift, left removes the last step and right adds a rest. With shift, turn blue for scale, ochre for swing or grey for end or now. Press ochre for fitted or strict and red to hold playback. With shift, tap red to stop or hold until EDIT pulses, then release both. Select a string with a black key, turn grey for position and red for the fret. Play a white key to preview. Press red to exit. Hold help for the knobs and chord colours. SEQ OFF returns the keyboard to normal playing. It needs the base and changes no place of the firmware.",
   "name": "guitar chords",
-  "version": 12,
+  "version": 13,
   "interface": 1,
   "build": "guitar_chords",
   "sources": [

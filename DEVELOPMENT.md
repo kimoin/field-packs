@@ -23,11 +23,30 @@ Each directory in [open-field.json](open-field.json) holds the pack source, manu
 
 ## Guitar Chords
 
-`guitar_chords.cpp` handles the synth sequencer, chart and controls. Each of the 14 white keys has its own grip and up to 32 steps. Each step is a six-string mask; zero means a rest. `chords.svg` supplies the screen labels. The catalog picture and manual screenshots are separate from the pack.
+`guitar_chords.cpp` handles the synth sequencer, chart and controls. Each of the 14 white keys has its own grip and up to 32 steps. A step holds a six-string mask, a stroke type and up to five timing offsets for a hand sweep. An empty pick is a rest. `chords.svg` supplies the screen labels. The catalog picture and manual screenshots are separate from the pack.
 
 The build uses the checked-in `shapes.h` with 740 grips. Only when updating the [chord data](CREDITS.md), run `python3 -I "guitar chords/pack_shapes.py" /path/to/lib/guitar.json`. The generator checks that every grip decodes to the original fret and finger positions.
 
-To test, put `base.pack` and `guitar chords.pack` on an isolated emulator disk. Follow the [manual](guitar%20chords/manual.md). Check that a muted pick moves to a playable string in FITTED and stays silent in STRICT. Strumming and editing must leave the step count unchanged. Check HOLD, a queued chord change, and SEQ OFF.
+The [keyboard map](guitar%20chords/manual/keyboard.svg) is manual artwork, not a pack asset. Regenerate it with `rsvg-convert "guitar chords/manual/keyboard.svg" -o "guitar chords/manual/keyboard.png"`.
+
+### Guitar Chords checks before release
+
+Test the root pack with `base.pack` on an isolated emulator disk, then repeat on the OP-1 field. Record the pack's SHA-256 from [built.json](built.json), OS, synth sound and tempo with the results. Start with a short-release sound, **HOLD** off and a fresh key.
+
+- Follow the [quick start](guitar%20chords/manual.md). Black keys 7–10 play down, up, slow down and slow up. With a six-string grip, check for 3 ticks between strings on 7–8 and 9 ticks on 9–10. Uninterrupted live strokes release together 48 or 96 ticks after the first string. Preview adds no steps. Shift + 7, 8, 9, 10 adds four.
+- Tap black keys 2, 4, 2 within one beat. The second bass pick must end the first and start its own beat (96 ticks), without shortening the G. Try a Shift + red sweep live and in a pattern followed by five eighth-note rests. Each string should release 96 ticks after its own attack. Muting a string or changing grip should release the old notes immediately.
+- Press grey with and without Shift, stopped and playing. The four steps must remain. Turn grey with Shift to switch END/NOW and back. Shift + left removes one step. Check that the grey press cells on HELP are blank.
+- Loop the four strokes on a six-string grip at 1/8. The first stroke starts on key-down. Later normal strokes run from 8 ticks before the beat to 7 ticks after it; slow strokes run from 23 ticks before to 22 ticks after. Repeat with swing at 75, a short step, a hand sweep and a shorter grip. Strokes should tighten to fit, keeping the midpoint on the beat. Release early in END and check that no extra loop starts.
+- In END, play a Cm7 picking pattern and queue F starting with a strum. Listen for F replacing Cm7 one string at a time, with the middle of the strum on the boundary and no second attack. Release F before the first attack to cancel, then release during the strum to confirm F plays through. Try a late press, a partial hand sweep and HOLD. Outgoing strings omitted by the new strum should stop at the boundary.
+- Tap the white key, then try holding it. In END, releasing mid-loop should finish the pass. Hold a second key through the boundary to switch chords. In NOW, changes and releases should be immediate. Turn HOLD on and tap Shift + red: playback should stop without adding a step or clearing HOLD.
+- Hold Shift and turn red well past the last string in one continuous sweep. Expect one step and one pass over the playable strings. Pause half a second, turn the same way again, then reverse. Expect three steps. Press Shift + left once and check that two remain. Repeat with fast and slow turns and different grips. Press red down with Shift held, select a muted string and turn to open it. The step count must not change. Repeat in STRICT.
+- Hold Shift and red for 600 ms without turning. Check that EDIT pulses slowly and RED EXITS stays readable. Release both in either order. Turn grey to POS 5, select a string and turn red. Editing should leave playback running. Preview with any white key: the pattern stops, the current chord sounds until release and the selected key stays the same. Press red to exit without changing HOLD or the step count.
+- In EDIT, tap black keys 1–6 in FITTED and STRICT. Check the current frets, open strings, silent X marks and octave. Hold two keys and release them separately. Changing a fret or exiting must release the audition without cutting a later pattern note on the same string. Keys 7–10 stay silent. No steps are added, even with Shift held.
+- At POS 1 check the separate X/O strip, ivory nut and frets 1–4. At POS 5 the top row accepts X, open or fret 5; the bottom row plays fret 9. Check the fret number and scale rings follow the rows. Play the manual's E minor shape (X 7 9 0 5 7) and verify the open G stays at G when sliding.
+- With a fifth-row note, grey must stop at POS 2 and POS 20 (frets 20–24). Move that note to row four and slide back to POS 1. Check the key recalls its shape and only exact built-in fingerings show numbers. Turn blue or ochre to return to GRIP.
+- On a fresh C key, record black key 1 with Shift. Play it back: expect a bass note in FITTED and silence in STRICT. Try Shift + right for a rest and Shift + left to undo. Check the 32-step limit and listen for even loop boundaries with swing on.
+- Try a sampled instrument. Check both octave limits, then return to zero. Check for stuck notes when changing octave mid-pattern. Tap blue with Shift to toggle the lock; hold it with Shift to toggle the scale rings without changing the lock.
+- Press seq for SEQ OFF during playback. Check that the pattern stops and the keyboard plays ordinary synth notes. Re-enable and check the pattern is still there. Record a short part to tape before restarting; the tape should remain but the patterns should reset.
 
 ## Long Play
 

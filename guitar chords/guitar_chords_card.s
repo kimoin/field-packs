@@ -21,7 +21,7 @@ op1f_card_guitar_chords_level:
 .global op1f_card_guitar_chords
 .type op1f_card_guitar_chords, STT_OBJECT
 op1f_card_guitar_chords:
-    .long 0x44524143, 64, 6, 12
+    .long 0x44524143, 64, 6, 13
     .ascii "guitar chords"
     .fill 3, 1, 0
     .long guitar_chords_frame

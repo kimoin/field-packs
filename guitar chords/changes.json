@@ -1,6 +1,20 @@
 {
   "changes": [
     {
+      "version": 13,
+      "date": "2026-12-19",
+      "items": [
+        "Use the arrows to transpose all chords, picks and strums by up to three octaves in either direction.",
+        "Black keys 7 and 8 strum down and up. Keys 9 and 10 do the same with three times the spacing. Hold shift to record each stroke as one step.",
+        "Hold shift and turn red to record one step per sweep. Picks and hand strums now release each string after at most one beat.",
+        "Strums centre on the beat during playback. In END, release a queued chord before its first string sounds to cancel the change.",
+        "In END, tap a white key for one pass or hold it to loop. Shift + left removes the last step. Pressing grey no longer removes steps.",
+        "Hold shift and red until EDIT pulses, then let go. Black keys 1-6 select and play strings. Turn red to edit, tap a white key to preview and press red to exit.",
+        "Mix open strings with notes across five frets above position 1. Turn grey to slide the shape without moving the open notes.",
+        "Hold shift and hold blue to show or hide scale notes on the neck. A short tap with shift still switches the scale lock."
+      ]
+    },
+    {
       "version": 12,
       "date": "2026-12-19",
       "items": [
