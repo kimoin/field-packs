@@ -203,7 +203,9 @@ Turn `ochre` to try other chord types that fit. Choosing a scale doesn't rewrite
 
 hold `shift` + hold `blue`
 
-Keep the blue knob pressed for a little over half a second. An eye appears beside the scale name. Small ivory rings show the scale notes at the visible frets. Chord dots stay in front, so you can still read the fingering.
+Keep the blue knob pressed for a little over half a second. An eye appears beside the scale name. Small ivory rings show notes in the scale. Chord dots stay in front, so you can still read the fingering.
+
+At **POS 1**, the rings above the nut show which open strings are in the scale. At higher positions, the top row shows the numbered fret instead. A small ring just to the right of an **X** or **O** belongs to that same string.
 
 ![C major with the scale visible and locked. The small rings mark other scale notes around the chord.](manual/scale-eye.png)
 

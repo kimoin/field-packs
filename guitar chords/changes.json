@@ -1,6 +1,14 @@
 {
   "changes": [
     {
+      "version": 14,
+      "date": "2026-12-20",
+      "items": [
+        "Scale view now marks open strings above the nut. At higher positions, the first fret's scale rings appear beside X and O instead of underneath them.",
+        "The manual shows the new scale markers. Look for the blue guitar pick on the updated catalog icon."
+      ]
+    },
+    {
       "version": 13,
       "date": "2026-12-19",
       "items": [

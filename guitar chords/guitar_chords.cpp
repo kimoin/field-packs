@@ -831,36 +831,40 @@ static void draw(void* canvas, int shifted, u32 ms) {
         unsigned ink = selected || (gc.strings_down & (1 << string)) ? POPPY : ASH;
         if (selected) op1f_paint_box(canvas, sx - 10, 214, 21, 4, POPPY);
         op1f_paint_box(canvas, sx - (gauge >> 1), top, gauge, FRET_GAP * rows, ink);
-        if (gc.scale_view) {
-            int pc = OPEN_PC[string] + base;
-            for (int row = 1; row <= rows; ++row, ++pc) {
-                while (pc >= 12) pc -= 12;
-                if (row == fret || !tone_in_scale(pc)) continue;
-                int y = first + (row - 1) * FRET_GAP;
-                disc(canvas, sx, y, 4, IVORY);
-                disc(canvas, sx, y, 2, BOARD);
-            }
-        }
         // Damped sideways vibration, independent of tempo and key release.
         static const signed char wobble[] = { 3, -3, 2, -2, 1, -1 };
         u32 age = (ms - gc.struck_at[string]) >> 4;
-        if (age < sizeof wobble) sx += wobble[age];
+        int mx = sx + (age < sizeof wobble ? wobble[age] : 0);
         if (fret <= 0) {
             int cy = base == 1 ? 19 : first;
-            if (base != 1) disc(canvas, sx, cy, 14, BOARD);
-            if (fret < 0) paint(canvas, sx - 7, cy - 10, "X", selected ? POPPY : ASH);
+            if (base != 1) disc(canvas, mx, cy, 14, BOARD);
+            if (fret < 0) paint(canvas, mx - 7, cy - 10, "X", selected ? POPPY : ASH);
             else {
-                disc(canvas, sx, cy, 10, tone_colour(k, string));
-                disc(canvas, sx, cy, 6, BLACK);
+                disc(canvas, mx, cy, 10, tone_colour(k, string));
+                disc(canvas, mx, cy, 6, BLACK);
             }
         } else {
             int cy = first + (fret - 1) * FRET_GAP;
-            disc(canvas, sx, cy, 18, BOARD);
-            disc(canvas, sx, cy, 16, tone_colour(k, string));
+            disc(canvas, mx, cy, 18, BOARD);
+            disc(canvas, mx, cy, 16, tone_colour(k, string));
             int finger = raw ? take(raw, 22 + 3 * string) : 0;
             if (finger >= 1 && finger <= 4) {
                 char mark[] = { (char)('0' + finger), 0 };
-                paint(canvas, sx - 7, cy - 10, mark, BOARD);
+                paint(canvas, mx - 7, cy - 10, mark, BOARD);
+            }
+        }
+        if (gc.scale_view) {
+            // Row zero is the open pitch above the nut. Higher positions
+            // start at the numbered fret, even on a string marked X or O.
+            int start = base == 1 ? 0 : 1;
+            int pc = OPEN_PC[string] + base - 1 + start;
+            for (int row = start; row <= rows; ++row, ++pc) {
+                while (pc >= 12) pc -= 12;
+                if ((row && row == fret) || !tone_in_scale(pc)) continue;
+                int x = row == start && fret <= 0 ? sx + 18 : sx;
+                int y = row ? first + (row - 1) * FRET_GAP : 19;
+                disc(canvas, x, y, 4, IVORY);
+                disc(canvas, x, y, 2, BOARD);
             }
         }
     }
@@ -889,7 +893,7 @@ extern "C" void guitar_chords_frame(const Op1fFrame* now) {
     wake();
     if (gc.said == 1) {
         gc.said = 2;
-        op1f_log(3, LOG_FILE, 1, "guitar chords: version 13");
+        op1f_log(3, LOG_FILE, 1, "guitar chords: version 14");
         gc.document = op1f_picture(&op1f_card_guitar_chords, "chords.svg");
         if (gc.document) bind_labels();
     }

@@ -27,7 +27,12 @@ Each directory in [open-field.json](open-field.json) holds the pack source, manu
 
 The build uses the checked-in `shapes.h` with 740 grips. Only when updating the [chord data](CREDITS.md), run `python3 -I "guitar chords/pack_shapes.py" /path/to/lib/guitar.json`. The generator checks that every grip decodes to the original fret and finger positions.
 
-The [keyboard map](guitar%20chords/manual/keyboard.svg) is manual artwork, not a pack asset. Regenerate it with `rsvg-convert "guitar chords/manual/keyboard.svg" -o "guitar chords/manual/keyboard.png"`.
+Both READMEs use [guitar-chords.svg](guitar%20chords/guitar-chords.svg). The beta and stable catalog tiles use the same transparent PNG, rendered from [picture.svg](guitar%20chords/picture.svg). The [keyboard map](guitar%20chords/manual/keyboard.svg) is manual artwork. None of these illustrations goes into the pack.
+
+```sh
+rsvg-convert "guitar chords/picture.svg" -o "guitar chords/picture.png"
+rsvg-convert "guitar chords/manual/keyboard.svg" -o "guitar chords/manual/keyboard.png"
+```
 
 ### Guitar Chords checks before release
 

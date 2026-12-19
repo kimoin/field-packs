@@ -1,20 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480">
-  <g fill="none" stroke="#1d1d1b" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke-width="8" d="M90 198H510M90 278H510M90 358H510M90 438H510"/>
-    <path stroke-width="11" d="M90 118V438M174 118V438"/>
-    <path stroke-width="9" d="M258 118V438M342 118V438"/>
-    <path stroke-width="7" d="M426 118V438M510 118V438"/>
-    <path stroke-width="22" d="M86 118H514"/>
-    <g stroke-width="10">
-      <path d="M73 41L107 75M107 41L73 75"/>
-      <circle cx="342" cy="58" r="21" stroke="#d28a24"/>
-      <circle cx="510" cy="58" r="21" stroke="#46977d"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480" role="img" aria-labelledby="title desc">
+  <title id="title">guitar chords</title>
+  <desc id="desc">Open C major on a six-string chord chart with a blue guitar pick.</desc>
+  <g transform="translate(-12 -2)" fill="none" stroke="#1d1d1b" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="8" d="M64 190H484M64 272H484M64 354H484M64 436H484"/>
+    <path stroke-width="12" d="M64 108V436M148 108V436"/>
+    <path stroke-width="10" d="M232 108V436M316 108V436"/>
+    <path stroke-width="8" d="M400 108V436M484 108V436"/>
+    <path stroke-width="20" d="M60 104H488"/>
+    <g stroke-width="11">
+      <path d="M46 33L82 69M82 33L46 69"/>
+      <circle cx="316" cy="51" r="21" stroke="#bc7924"/>
+      <circle cx="484" cy="51" r="21" stroke="#39896d"/>
     </g>
-    <g stroke-width="7">
-      <circle cx="174" cy="318" r="32" fill="#f55534"/>
-      <circle cx="258" cy="238" r="32" fill="#72b89a"/>
-      <circle cx="426" cy="158" r="32" fill="#f55534"/>
-      <path d="M164 302H184L171 317C192 313 189 342 164 333M248 229C249 216 272 218 268 232C266 239 254 244 247 254H269M417 150L428 142V174"/>
+    <g stroke-width="7" fill="#ff5535">
+      <circle cx="148" cy="313" r="31"/>
+      <circle cx="232" cy="231" r="31" fill="#72b89a"/>
+      <circle cx="400" cy="151" r="31"/>
+      <path fill="none" d="M392 141L402 133V169M394 169H410
+        M220 223C222 209 244 209 244 223C244 231 232 237 220 249H244
+        M136 295H158L144 311C164 307 164 331 148 331Q140 331 136 327"/>
+    </g>
+    <g transform="translate(490 370) rotate(22)" stroke-width="10">
+      <path fill="#468cbe" d="M-76-34C-76-98 76-98 76-34C76 13 25 88 0 88S-76 13-76-34Z"/>
+      <path fill="#f4ebd7" stroke="none" d="M-60-34C-60-78 60-78 60-34Z"/>
+      <path stroke-width="8" d="M-41-13H41M-33 4H33M-20 21H20"/>
+      <circle cy="50" r="8" fill="#f4ebd7" stroke="none"/>
     </g>
   </g>
 </svg>

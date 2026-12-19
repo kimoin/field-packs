@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="336" viewBox="0 0 480 224" role="img" aria-labelledby="title desc">
+  <title id="title">guitar chords · open C major</title>
+  <desc id="desc">A six-string fretboard shows C major, from low E to high E: muted, 3, 2, open, 1, open. A blue pick sits beside the chord name. A four-step pattern loops in eighth notes on key 1.</desc>
+  <defs>
+    <pattern id="winding" width="5" height="3" patternUnits="userSpaceOnUse">
+      <path d="M0 2.5L5 .5" stroke="#444953" stroke-width=".8"/>
+    </pattern>
+  </defs>
+  <rect width="480" height="224" rx="6" fill="#000"/>
+
+  <!-- Four frets below the ivory nut. -->
+  <path fill="#14151d" d="M39 44H284V209H39Z"/>
+  <path fill="#1b1d27" d="M39 44H212L118 209H39ZM256 44H277L183 209H162Z"/>
+  <path stroke="#343842" d="M39 47V209M284 47V209"/>
+  <circle cx="161.5" cy="147" r="5" fill="#51565c"/>
+  <g fill="none">
+    <path stroke="#090b10" stroke-width="5" d="M39 89H284M39 129H284M39 169H284M39 209H284"/>
+    <path stroke="#51565c" stroke-width="3" d="M39 87H284M39 127H284M39 167H284M39 207H284"/>
+    <path stroke="#828891" d="M39 86H284M39 126H284M39 166H284M39 206H284"/>
+  </g>
+  <rect x="38" y="36" width="247" height="11" rx="2" fill="#f4ebd7"/>
+  <path stroke="#b9b4a5" stroke-width="2" d="M39 46H284"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#08090b" stroke-width="3" d="M56 47V208M99 47V208M142 47V208M185 47V208M228 47V208M271 47V208"/>
+    <g stroke="#c8c6ba">
+      <path stroke-width="4" d="M54 37V208"/>
+      <path stroke-width="3.5" d="M97 37V208"/>
+      <path stroke-width="3" d="M140 37V208"/>
+      <path stroke-width="2.5" d="M183 37V208"/>
+      <path stroke-width="2" d="M226 37V208"/>
+      <path stroke-width="1.5" d="M269 37V208"/>
+    </g>
+    <path fill="url(#winding)" d="M52 47H56V207H52ZM95 47H99V207H95ZM138.5 47H141.5V207H138.5Z"/>
+    <path stroke="#a19e95" stroke-width="1.5" d="M54 37V45M97 37V45M140 37V45M183 37V45M226 37V45M269 37V45"/>
+    <path stroke="#9aa3ad" stroke-width="3" d="M47 12L61 26M61 12L47 26"/>
+    <circle cx="183" cy="19" r="9" stroke="#f1c465" stroke-width="3.5"/>
+    <circle cx="269" cy="19" r="9" stroke="#72b89a" stroke-width="3.5"/>
+  </g>
+  <g stroke="#090b10" stroke-width="2.5" fill="#ff5535">
+    <circle cx="226" cy="67" r="17"/>
+    <circle cx="140" cy="107" r="17" fill="#72b89a"/>
+    <circle cx="97" cy="147" r="17"/>
+  </g>
+  <g fill="none" stroke="#101018" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+    <path d="M222 62L227 58V76M223 76H231"/>
+    <path d="M134 103C135 96 146 96 146 103C146 107 140 110 134 116H146"/>
+    <path d="M91 138H102L95 146C105 144 105 156 97 156Q93 156 91 154"/>
+  </g>
+  <text x="13" y="73" font-family="monospace" font-size="17" fill="#f4ebd7">1</text>
+
+  <!-- The pick echoes the label on Long Play's record. -->
+  <g transform="translate(446 28) rotate(22)">
+    <path fill="#5e9cc9" d="M-18-8C-18-23 18-23 18-8C18 3 6 21 0 21S-18 3-18-8Z"/>
+    <path fill="#f4ebd7" d="M-15-8C-15-19 15-19 15-8Z"/>
+    <path stroke="#101018" stroke-width="2" stroke-linecap="round" d="M-10-3H10M-8 1H8M-5 5H5"/>
+    <circle cy="12" r="1.8" fill="#f4ebd7"/>
+  </g>
+  <g font-family="monospace" fill="#f1c465">
+    <text x="303" y="44" font-size="51" fill="#5e9cc9">C</text>
+    <text x="337" y="43" font-size="29">maj</text>
+  </g>
+  <path stroke="#2a2d34" stroke-width="1.5" d="M306 56H466M306 181H466"/>
+  <g fill="#f4ebd7" font-family="sans-serif" font-size="18">
+    <text x="306" y="80" fill="#5e9cc9">SCALE OFF</text>
+    <text x="306" y="109">GRIP</text>
+    <text x="306" y="138">KEY</text>
+    <text x="306" y="167" fill="#ff5535">1/8</text>
+    <g text-anchor="end">
+      <text x="466" y="109" font-family="monospace">1/4</text>
+      <text x="466" y="138" fill="#f1c465">FITTED</text>
+      <text x="466" y="167" fill="#ff5535">HOLD</text>
+    </g>
+    <text x="351" y="138" font-family="monospace">1</text>
+    <text x="306" y="209">4 STEPS</text>
+    <path fill="#f1c465" d="M456 193L466 202 456 211Z"/>
+  </g>
+</svg>
