@@ -1,6 +1,14 @@
 {
   "changes": [
     {
+      "version": 15,
+      "date": "2026-12-23",
+      "items": [
+        "Turn red to set the step length to 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 or 1/32T. A T length is a triplet.",
+        "The sequencer list shows GTRCHORDS. After updating, choose GTRCHORDS again if the unit still looks for CHORDS."
+      ]
+    },
+    {
       "version": 14,
       "date": "2026-12-20",
       "items": [

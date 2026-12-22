@@ -8,7 +8,7 @@ Play a guitar part with your current synth sound. Each **white key** holds a cho
 
 `synth` then `shift` + `seq`
 
-1. Choose a synth sound. Hold `shift` and press `seq`. Turn `blue` to **chords**. If you see **SEQ OFF**, press `seq`.
+1. Choose a synth sound. Hold `shift` and press `seq`. Turn `blue` to **gtrchords**. If you see **SEQ OFF**, press `seq`.
 2. Tap the first white key. On a fresh start you hear C major and see **KEY 1** and **0 STEPS**.
 3. Try the last four black keys from left to right: **7 down**, **8 up**, **9 slow down**, **10 slow up**. You should still see **0 STEPS**.
 4. Hold `shift` and tap **7, 8, 9, 10** again. Release `shift`. Check for **4 STEPS**.
@@ -167,7 +167,7 @@ In **fitted**, a recorded knob sweep starts at the same end of the new grip and 
 
 `shift` + turn `ochre`
 
-Turn `red` without shift to set the step length, from **1/1** to **1/64**. Try **1/8** with the four-step pattern.
+Turn `red` without shift to set the step length: **1/4**, **1/8**, **1/8T**, **1/16**, **1/16T**, **1/32** or **1/32T**. A **T** length is a triplet, two thirds of the matching straight step. Try **1/8** with the four-step pattern.
 
 Hold `shift` and turn `ochre` from **50** for straight time to **60** for a little swing. **67** gives a triplet feel. **75** is the furthest it goes. Every other step comes later, but the pair takes the same time.
 

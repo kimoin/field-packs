@@ -53,8 +53,9 @@ static const u8 WHITE[KEYS] = { 0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23
 static const u8 WHITE_CODE[KEYS] = { 39, 40, 41, 42, 28, 29, 30, 31, 48, 49, 50, 51, 52, 53 };
 static const u8 BLACK_KEY[10] = { 1, 3, 5, 8, 10, 13, 15, 17, 20, 22 };
 static const u8 BLACK_CODE[10] = { 13, 14, 15, 32, 22, 23, 24, 25, 26, 27 };
-static const char LENGTH_NAME[LENGTHS][5] = { "1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" };
-static const u16 LENGTH_PULSE[LENGTHS] = { 384, 192, 96, 48, 24, 12, 6 };
+static const char LENGTH_NAME[LENGTHS][6] = { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T" };
+static const u16 LENGTH_PULSE[LENGTHS] = { 96, 48, 32, 24, 16, 12, 8 };
+enum { LENGTH_EIGHTH = 1 };
 
 // The last four kinds follow black keys 7..10 in order.
 enum { PICK, DOWNSTROKE, UPSTROKE, BRUSH_DOWN, BRUSH_UP, SLOW_DOWN, SLOW_UP };
@@ -874,7 +875,7 @@ static void wake(void) {
     if (gc.said) return;
     for (int i = 0; i < KEYS; ++i) restore(gc.part[i]);
     gc.said = 1;
-    gc.length = 3;
+    gc.length = LENGTH_EIGHTH;
     gc.key = 0;
     gc.play_key = -1;
     gc.queued = -1;
@@ -893,7 +894,7 @@ extern "C" void guitar_chords_frame(const Op1fFrame* now) {
     wake();
     if (gc.said == 1) {
         gc.said = 2;
-        op1f_log(3, LOG_FILE, 1, "guitar chords: version 14");
+        op1f_log(3, LOG_FILE, 1, "guitar chords: version 15");
         gc.document = op1f_picture(&op1f_card_guitar_chords, "chords.svg");
         if (gc.document) bind_labels();
     }
@@ -1180,7 +1181,7 @@ extern "C" int guitar_chords_key(const Op1fKey* e) {
 // Sample the knob once per pair. The short step pays back the exact delay,
 // even across an odd-length loop or an END transition to another pattern.
 static u32 long_step(u32 pulses) {
-    // 1/50 in Q22: same rounding for all seven grids without a runtime helper.
+    // 1/50 in Q22: same rounding for every step length without a runtime helper.
     return (pulses * gc.swing * 83886u + (1u << 21)) >> 22;
 }
 
@@ -1198,7 +1199,7 @@ extern "C" void guitar_chords_tick(const Op1fTick* now) {
     if (playing < 0) return;
     if (now->jumped) gc.play_step = -1;
     length_at = gc.length;
-    if (length_at < 0 || length_at >= LENGTHS) length_at = 3;
+    if (length_at < 0 || length_at >= LENGTHS) length_at = LENGTH_EIGHTH;
     pulses = LENGTH_PULSE[length_at];
     if (gc.need_sync || now->jumped || gc.clock_length != length_at) {
         cancel_ahead();

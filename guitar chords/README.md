@@ -8,11 +8,11 @@ A guitar sequencer for the **OP-1 field**. The white keys play chords. The first
 
 ## Install
 
-Beta **14** · **22,409 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
+Beta **15** · **22,413 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
 
 1. Back up your music. Install open-field and its `base.pack` first. Stock firmware alone can't run packs.
 2. Download the [pack file](../guitar%20chords.pack) with **Download raw file**. In USB disk mode, copy it into **packs** beside `base.pack`. Replace the old copy if you're updating.
-3. Eject the drive and restart. Choose a synth sound. Hold **shift** and press **seq**, then choose **chords** with the blue knob. If you see **SEQ OFF**, press **seq**.
+3. Eject the drive and restart. Choose a synth sound. Hold **shift** and press **seq**, then choose **gtrchords** with the blue knob. If you see **SEQ OFF**, press **seq**.
 
 ## Try it
 

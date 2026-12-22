@@ -16,7 +16,7 @@ Version **141** · **40,051 bytes**
 
 Play a guitar chord on each of the 14 white keys. Mix open strings with notes across up to five frets. Pick or strum the six strings and give each chord a pattern of up to 32 steps.
 
-Beta **14** · **22,409 bytes**
+Beta **15** · **22,413 bytes**
 
 [About and install](guitar%20chords/README.md) · [Manual](guitar%20chords/manual.md) · [Download](guitar%20chords.pack)
 

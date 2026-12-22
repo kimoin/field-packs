@@ -1,7 +1,7 @@
 {
   "about": "Each white key holds a chord and up to 32 steps. The first six black keys pick strings. Keys 7 and 8 strum down and up. Keys 9 and 10 strum down and up more slowly. Hold shift to record picks and strokes, or turn red with shift to record a sweep. Blue sets the root, ochre the type, grey the grip and red the step length. The arrows change octave. With shift, left removes the last step and right adds a rest. With shift, turn blue for scale, ochre for swing or grey for end or now. Press ochre for fitted or strict and red to hold playback. With shift, tap red to stop or hold until EDIT pulses, then release both. Select a string with a black key, turn grey for position and red for the fret. Play a white key to preview. Press red to exit. Hold help for the knobs and chord colours. SEQ OFF returns the keyboard to normal playing. It needs the base and changes no place of the firmware.",
   "name": "guitar chords",
-  "version": 14,
+  "version": 15,
   "interface": 1,
   "build": "guitar_chords",
   "sources": [
@@ -25,7 +25,7 @@
     "asks": [
       {
         "kind": "sequencer",
-        "name": "chords",
+        "name": "gtrchords",
         "synth_only": true,
         "all_midi": false,
         "shown": null,
