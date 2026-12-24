@@ -8,7 +8,7 @@ A guitar sequencer for the **OP-1 field**. The white keys play chords. The first
 
 ## Install
 
-Beta **15** · **22,413 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
+Beta **16** · **25,353 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
 
 1. Back up your music. Install open-field and its `base.pack` first. Stock firmware alone can't run packs.
 2. Download the [pack file](../guitar%20chords.pack) with **Download raw file**. In USB disk mode, copy it into **packs** beside `base.pack`. Replace the old copy if you're updating.
@@ -18,15 +18,17 @@ Beta **15** · **22,413 bytes** · OP-1 field OS **1.7.3** with [open-field](htt
 
 1. Tap the first white key for C major. Look for **KEY 1** and **0 STEPS**.
 2. Try the last four black keys: **down, up, slow down, slow up**. Hold **shift** and tap **7, 8, 9, 10** to record those four steps.
-3. Release **shift**. Tap the white key for one pass or hold it to loop. To stop immediately, hold **shift** and tap red. Press **shift + left** to remove the last step.
+3. Release **shift**. Tap the white key for one pass or hold it to loop. Press **shift + left** to remove the last step.
 
 ![White keys play chords. Black keys 1–6 pick strings. Keys 7 and 8 strum down and up. Keys 9 and 10 strum slowly down and up.](manual/keyboard.png)
 
 Slow strums leave three times as much space between strings and ring longer. During playback, each strum crosses the beat at its midpoint. Turn red to **1/4** to give the strokes more room.
 
-Hold **help** for the knobs and chord colours. Use the arrows to shift all chords up or down by up to three octaves.
+Hold **help** for the knobs and chord colours. Use the arrows to shift all chords up or down by up to three octaves. Press **lift** to copy the selected key's chord and pattern, then **drop** to paste them onto another key.
 
-To record your own strum, hold **shift** and turn red **without pressing it**.
+To record your own strum, hold **shift** and turn red **without pressing it**. This records only while playback is stopped.
+
+Lock a scale and play the pattern, hold the white key, or leave **HOLD** ringing a chord. Tap a black string key to step that string through the scale notes on the visible neck. A pattern keeps the tap silent and shows the new note. A pick that lands on that string plays the note now shown. A chord that **HOLD** is still ringing moves that string to the new note. Hold **shift** and tap red while the new fingering is showing to save it. When playback stops, the chord comes back. Save first if you want to keep the alteration.
 
 ## Build your own chord
 
@@ -38,7 +40,7 @@ Tap one of the first six black keys to select and hear a string. Turn red to cha
 
 When the screen says **POS**, grey slides your shape one fret at a time. Open and muted strings stay put. A shape using the fifth row stops at **POS 2** on the way down. Turning blue or ochre replaces the edit and returns grey to **GRIP**.
 
-**Chords and patterns are not saved across restarts.** Record the part to tape before switching off. Press **seq** on the sequencer page to bypass the pack without losing your work.
+Chords, patterns, the scale and the other settings are kept when you switch off. **HOLD** starts off. A fingering you are still trying with the black keys is kept after you save it. Press **seq** on the sequencer page to bypass the pack without losing your work.
 
 ## Feedback and removal
 

@@ -14,7 +14,7 @@ Play a guitar part with your current synth sound. Each **white key** holds a cho
 4. Hold `shift` and tap **7, 8, 9, 10** again. Release `shift`. Check for **4 STEPS**.
 5. Tap the first white key to hear the pattern once. Hold it to loop. The gold triangle shows when it's playing.
 
-> To stop immediately, hold `shift` and tap `red` without turning it. To remove the last step, press `shift` + `left`.
+> To remove the last step, press `shift` + `left`. Pattern edits wait until playback stops.
 
 ## Find the strings and strums
 
@@ -23,6 +23,7 @@ Play a guitar part with your current synth sound. Each **white key** holds a cho
 Count the 14 white keys and 10 black keys separately from the left. **KEY** shows which white key you're editing. The black keys work like this:
 
 - **1–6 · Pick** a string, from low E to high E. On the starting C chord, low E is muted. Try **2** to hear the bass.
+- Lock a scale, then start the pattern, hold the white key, or leave **HOLD** ringing a chord. A black string key then steps that one string through the scale notes on the visible neck. **Stay in a scale** shows the cycle, the save and what a ringing chord does.
 - **7 · Down** strums from bass to treble. **8 · Up** goes from treble to bass.
 - **9 · Slow down** and **10 · Slow up** play the same strokes with three times the space between strings.
 
@@ -44,7 +45,9 @@ Wait for the pattern to finish. Tap the second white key. Starting from C major 
 
 Turn `ochre` to change the chord type, for example from major to minor. Turn `grey` for a different way to play the same chord, called a **grip**. Changing the chord or grip keeps that key's steps.
 
-> Restarting clears your chords and patterns. Record the sound to tape before switching off if you want to keep the part.
+Tap a white key and press **lift** to copy its chord and pattern. Tap another white key and press **drop** to paste them there. The first key stays as it was.
+
+> Chords, patterns, the scale and the other settings stay after a restart. **HOLD** starts off. Record the sound to tape if you want the part on the tape as well.
 
 ## Pick a pattern with a rest
 
@@ -72,7 +75,7 @@ hold `help`
 - `blue` Turn for the root note. With `shift`, turn to choose a scale, tap to lock or unlock it, or hold the knob down to show or hide the scale.
 - `ochre` Turn for chord type. Press for **FITTED** or **STRICT**. Hold `shift` and turn for swing.
 - `grey` Turn for a built-in grip or to move an edited shape along the neck. Hold `shift` and turn for **END** or **NOW**.
-- `red` Turn for step length. Press for **HOLD**. With `shift`, turn to record a strum, tap to stop or hold until **EDIT** pulses. Press again to exit the editor.
+- `red` Turn for step length. Press for **HOLD**. With `shift`, turn to record a strum while playback is stopped. While an altered fingering is showing, tap `red` with `shift` to save it. Hold `red` with `shift` until **EDIT** pulses, then press `red` again to exit.
 
 ![Help shows turn, shift and turn, press, shift and press, then the four chord colours](manual/help.png)
 
@@ -106,7 +109,7 @@ The colours tell you what each note does in the chord: **red** is the root, **gr
 
 hold `shift` + hold `red`
 
-1. Choose a fresh white key with C major, grip 1. Hold `shift` and press `red` down without turning. When **EDIT** starts pulsing red, **release both**. This takes just over half a second.
+1. Choose a fresh white key with C major, grip 1. Hold `shift` and press `red` down without turning. When **EDIT** starts pulsing red, **release both**. This takes just over half a second. If you altered notes with the black keys while playing, the editor starts from those notes.
 2. Tap the first black key. The low E string lights up red. It's muted on this grip, so you won't hear it yet.
 3. Turn `red` one click clockwise to **OPEN** and tap the same key to hear E. Turn one more click and tap again to hear F. Keep turning to move down the chart. The red number is the actual fret.
 4. Hold any white key to hear the chord without its pattern. This stops a running pattern but doesn't switch keys or record a step.
@@ -199,6 +202,19 @@ With **scale off** and a C chord selected, hold `shift` and turn `blue` one clic
 
 Turn `ochre` to try other chord types that fit. Choosing a scale doesn't rewrite your other keys. Hold `shift` and briefly tap `blue` to unlock.
 
+`black key`
+
+1. Press `red` for **HOLD**. Tap the white key for that D minor chord, then let it go. The chord keeps ringing.
+2. Tap black key **3**, the D string. Open D moves to fret 2. That string sounds the new note, and the other chord tones stay.
+3. Tap the same key again for fret 3, then again to bring open D back in its chord colour.
+4. Tap once more for fret 2. Hold `shift` and tap `red`. The key keeps that fingering. The name can change to **CUSTOM** when the shape is no longer a built-in grip.
+
+Each tap steps that string through the locked scale notes on the visible neck: the next higher note, then the lowest, then the chord note. A muted string starts at the highest scale note on the visible neck, steps down, and returns to the mute. Above **POS 1**, an open string joins the cycle when it belongs to the scale.
+
+While a pattern is playing, or while you still hold the white key, the tap stays silent. The chart shows the new note. When a pick lands on that string, it plays the note now shown. Fitted playback can move a recorded pick to another playable string.
+
+> When playback stops, the chord fingering comes back. Save while the altered notes are still showing if you want to keep them.
+
 ## See the scale
 
 hold `shift` + hold `blue`
@@ -211,10 +227,14 @@ At **POS 1**, the rings above the nut show which open strings are in the scale. 
 
 Hold again to hide the rings. The eye and padlock are independent: you can see the scale while the lock is off.
 
-## Stop or play normally
+## Save, edit or play normally
 
 `shift` + tap `red`
 
-If **EDIT** is pulsing, press `red` to exit first. Hold `shift` and briefly tap `red` without turning it. On release, the sound stops and any waiting chord change is cancelled. **HOLD** stays as you set it. Press `red` without shift to turn hold off.
+If **EDIT** is pulsing, press `red` to exit first. While an altered fingering is showing, hold `shift` and tap `red` without turning it. The new frets stay on that key. Hold `shift` and `red` until **EDIT** pulses to edit the shape. Let the white key go, or press `red` to turn **HOLD** off, when you want the sound to stop.
+
+While a white key is held, a pattern is playing, or **HOLD** is keeping a chord, `shift` with the black keys, the arrows or a red turn leaves the pattern as it is. The red column shows **save** in place of **strum**.
 
 On the sequencer page, press `seq` again for **SEQ OFF**. The keys play the synth normally, without picking strings or changing the pattern. Press `seq` to return, then play a white key to start again.
+
+After a restart, the chords, patterns, octave, step length, swing, fit, scale and **END** or **NOW** are still there. **HOLD** starts off. A scale note you were still trying goes away. Save that fingering while it is still showing if you want to keep it.

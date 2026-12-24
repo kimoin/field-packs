@@ -21,18 +21,27 @@ op1f_card_guitar_chords_level:
 .global op1f_card_guitar_chords
 .type op1f_card_guitar_chords, STT_OBJECT
 op1f_card_guitar_chords:
-    .long 0x44524143, 64, 6, 15
+    .long 0x44524143, 64, 6, 16
     .ascii "guitar chords"
     .fill 3, 1, 0
     .long guitar_chords_frame
     .long op1f_art_guitar_chords
     .long 0
     .long guitar_chords_input
-    .long 0
-    .long 0
+    .long op1f_card_guitar_chords_folders
+    .long 1
     .long op1f_card_guitar_chords_asks
     .long 2
 .size op1f_card_guitar_chords, .-op1f_card_guitar_chords
+.global op1f_card_guitar_chords_folders
+.type op1f_card_guitar_chords_folders, STT_OBJECT
+op1f_card_guitar_chords_folders:
+    .ascii "guitar chords"
+    .fill 3, 1, 0
+    .ascii "guitar chords"
+    .fill 3, 1, 0
+    .long 1
+.size op1f_card_guitar_chords_folders, .-op1f_card_guitar_chords_folders
 .global op1f_card_guitar_chords_asks
 .type op1f_card_guitar_chords_asks, STT_OBJECT
 op1f_card_guitar_chords_asks:

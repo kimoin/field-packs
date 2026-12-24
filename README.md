@@ -14,9 +14,9 @@ Version **141** · **40,051 bytes**
 
 ## guitar chords
 
-Play a guitar chord on each of the 14 white keys. Mix open strings with notes across up to five frets. Pick or strum the six strings and give each chord a pattern of up to 32 steps.
+Play a guitar chord on each of the 14 white keys. Mix open strings with notes across up to five frets. Pick or strum the six strings and give each chord a pattern of up to 32 steps. Lift copies a key's chord and pattern, and drop pastes them onto another key. With a scale locked, a string key can step one string through the scale notes, including an open string, while the pattern plays or HOLD keeps a chord, and shift with a tap of red saves that fingering. The keys and settings stay after a restart.
 
-Beta **15** · **22,413 bytes**
+Beta **16** · **25,353 bytes**
 
 [About and install](guitar%20chords/README.md) · [Manual](guitar%20chords/manual.md) · [Download](guitar%20chords.pack)
 

@@ -1,6 +1,18 @@
 {
   "changes": [
     {
+      "version": 16,
+      "date": "2026-12-24",
+      "items": [
+        "Lock a scale and tap a black string key while a chord is playing. That string steps through the scale notes on the visible neck.",
+        "A pattern keeps the tap silent. A chord that HOLD is still ringing moves that string to the new note.",
+        "Hold shift and tap red to save the altered fingering. Hold shift and red until EDIT pulses to edit from those notes.",
+        "Press lift to copy the selected key, then drop to paste its chord and pattern onto another key.",
+        "Chords, patterns and settings stay after a restart. HOLD starts off.",
+        "The help screen shows save/edit for shift and the red knob."
+      ]
+    },
+    {
       "version": 15,
       "date": "2026-12-23",
       "items": [

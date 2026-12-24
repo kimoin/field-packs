@@ -51,7 +51,7 @@ Test the root pack with `base.pack` on an isolated emulator disk, then repeat on
 - With a fifth-row note, grey must stop at POS 2 and POS 20 (frets 20–24). Move that note to row four and slide back to POS 1. Check the key recalls its shape and only exact built-in fingerings show numbers. Turn blue or ochre to return to GRIP.
 - On a fresh C key, record black key 1 with Shift. Play it back: expect a bass note in FITTED and silence in STRICT. Try Shift + right for a rest and Shift + left to undo. Check the 32-step limit and listen for even loop boundaries with swing on.
 - Try a sampled instrument. Check both octave limits, then return to zero. Check for stuck notes when changing octave mid-pattern. Tap blue with Shift to toggle the lock; hold it with Shift to toggle the scale rings without changing the lock.
-- Press seq for SEQ OFF during playback. Check that the pattern stops and the keyboard plays ordinary synth notes. Re-enable and check the pattern is still there. Record a short part to tape before restarting; the tape should remain but the patterns should reset.
+- Press seq for SEQ OFF during playback. Check that the pattern stops and the keyboard plays ordinary synth notes. Re-enable and check the pattern is still there. Restart and check that the chords, patterns and settings are still there.
 
 ## Long Play
 
