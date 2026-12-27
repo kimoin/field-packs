@@ -40,6 +40,7 @@ enum { CX = 97, CY = 105, R_OUT = 90, R_IN = 36, PX = 207, PY = 37, ARM_LEN = 15
 enum { LEAD_MS = 3000, RETURN_MS = 2400, DWELL_MS = 1000, LIFT_MS = 600, DROP_MS = 1200, GAP_MS = 1000 };
 enum { PH_OFF = 0, PH_WAIT = 1, PH_REC = 2, PH_FLUSH = 3, PH_PLAY = 4 };
 enum { NEXT_OFF, NEXT_FLUSH };
+enum Album { STARTUP, USB, READY, RETRY, NO_INDEX, BAD_INDEX };
 enum { INDEX_ROOM = 4096, LIST_ROOM = 64 * 48, LINE = 64, LEAF = 40, PATH = 96 };
 
 static_assert(SIDE < 0x40000000u, "a side's bytes fit the low word");
@@ -106,7 +107,6 @@ static char add_text[1024];
 static int add_acc[512 * 2];
 
 static char edit_text[NAME + 1];
-static char drop_name[LEAF];
 static char index_text[INDEX_ROOM];
 static char listed[LIST_ROOM];
 struct PlaybackState {
@@ -130,7 +130,7 @@ struct PlaybackState {
     int play_index;
     u32 was_shown;
     u32 wait_tick;
-    int rec_on;
+    int rec_on, rec_interrupted;
     int play_on;
     u32 rec_id, max_take, wrote, file_frame, eof;
     volatile u32 audio_mode, audio_seen, audio_ticks, blank_groove;
@@ -154,7 +154,8 @@ struct PlaybackState {
     volatile u32 shift_held, help_held;
     volatile u32 com_down, com_fired, com_at, com_wait, com_quick;
     void* document;
-    u32 asked, opening, loaded, dirty, drop_wait, said_version, said_stage;
+    Album album;
+    u32 asked, opening, dirty, notice, said_version, said_stage;
     int window;
     int title_track_id, title_row, title_width, title_start, title_trim;
     u32 title_at;
@@ -382,10 +383,18 @@ static void leaf_of(const Track* t, char* out) {
     out[i] = 0;
 }
 
-static int leaf_taken(const char* leaf, int except) {
+// A zero-byte read checks the file size without loading any audio. Only
+// NO_FILE makes a name safe to create, even when it's absent from album.txt.
+enum FileState { MISSING, PRESENT, READ_ERROR };
+static FileState file_state(const char* leaf) {
+    int size = op1f_read(&op1f_card_long_play, FOLDER, leaf, 0, 0);
+    if (size == OP1F_NO_FILE) return MISSING;
+    return size == OP1F_TOO_LARGE || size == 0 ? PRESENT : READ_ERROR;
+}
+
+static int indexed(const char* leaf) {
     char other[LEAF];
     for (int i = 0; i < (int)lp.song_n; ++i) {
-        if (i == except) continue;
         leaf_of(&song[i], other);
         if (same(leaf, other)) return 1;
     }
@@ -401,16 +410,9 @@ static void remove_at(int ix) {
     if (lp.song_n) lp.song_n--;
 }
 
-static void remember_drop(const char* name) {
-    int i = 0;
-    while (name[i] && i < LEAF - 1) { drop_name[i] = name[i]; ++i; }
-    drop_name[i] = 0;
-    lp.drop_wait = 1;
-}
-
 static void drop_try(const char* name) {
-    int answer = op1f_remove(&op1f_card_long_play, FOLDER, name);
-    if (answer == OP1F_NOT_NOW) remember_drop(name);
+    // Never retry by name across USB: the computer may have replaced it.
+    op1f_remove(&op1f_card_long_play, FOLDER, name);
 }
 
 static int take_u(const char** p, const char* end, u32* n) {
@@ -433,7 +435,7 @@ static int parse_track(const char* line, const char* end, Track* t, int with_fad
     if (!take_u(&p, end, &id) || id == 0 || id > 9999u) return 0;
     if (p >= end || *p != ' ') return 0;
     ++p;
-    if (!take_u(&p, end, &frames)) return 0;
+    if (!take_u(&p, end, &frames) || !frames || frames > SIDE) return 0;
     t->fade = 0;
     t->side = 0;
     if (with_fade) {
@@ -450,7 +452,7 @@ static int parse_track(const char* line, const char* end, Track* t, int with_fad
         if (!take_u(&p, end, &sd) || sd > 1u) return 0;
         t->side = (u8)sd;
     }
-    if (p < end && *p == ' ') ++p;
+    if (p < end && *p++ != ' ') return 0;
     int i = 0;
     while (p < end && *p != '\r' && i < NAME) {
         char c = *p++;
@@ -458,6 +460,7 @@ static int parse_track(const char* line, const char* end, Track* t, int with_fad
         if (c != ' ' && c != '-' && (c < 'a' || c > 'z') && (c < '0' || c > '9')) return 0;
         t->name[i++] = c;
     }
+    if (p != end) return 0;
     while (i > 0 && t->name[i - 1] == ' ') --i;
     t->name[i] = 0;
     t->id = (u16)id;
@@ -475,49 +478,50 @@ static const char* next_line(const char* p, const char** start, const char** end
     return p;
 }
 
-static int load_index(void) {
-    int n = op1f_read(&op1f_card_long_play, FOLDER, INDEX, index_text, INDEX_ROOM - 1);
-    lp.song_n = 0;
-    lp.holding = 0;
-    lp.next_id = 1;
-    if (n == OP1F_NO_FILE) return 1;
-    if (n < 0) return 0;
-    index_text[n] = 0;
+static int parse_index(int bytes, int& changed) {
+    index_text[bytes] = 0;
     const char *p = index_text, *a, *b;
     p = next_line(p, &a, &b);
-    if (!p || b != a + 1 || (*a != '2' && *a != '3' && *a != '4')) return 1;
+    if (!p || b != a + 1 || (*a != '2' && *a != '3' && *a != '4')) return 0;
     int with_fade = *a == '3' || *a == '4';
     int with_side = *a == '4';
     p = next_line(p, &a, &b);
-    if (!p || b - a < 5 || a[0] != 'n') return 0;
+    if (!p || b - a < 6 || a[0] != 'n' || a[1] != 'e' || a[2] != 'x' || a[3] != 't' || a[4] != ' ') return 0;
     const char* q = a + 5;
     u32 nxt;
-    if (!take_u(&q, b, &nxt) || nxt > 9999u) return 0;
+    if (!take_u(&q, b, &nxt) || q != b || nxt > 9999u) return 0;
     p = next_line(p, &a, &b);
-    if (!p || a[0] != 'n' || a[1] != ' ') return 0;
+    if (!p || b - a < 3 || a[0] != 'n' || a[1] != ' ') return 0;
     q = a + 2;
     u32 count;
-    if (!take_u(&q, b, &count) || count > (u32)TRACKS) return 0;
+    if (!take_u(&q, b, &count) || q != b || count > (u32)TRACKS) return 0;
     for (u32 i = 0; i < count; ++i) {
+        Track t;
+        char leaf[LEAF];
         p = next_line(p, &a, &b);
-        if (!p || !parse_track(a, b, &song[i], with_fade, with_side)) return 0;
+        if (!p || !parse_track(a, b, &t, with_fade, with_side)) return 0;
+        leaf_of(&t, leaf);
+        if (known(t.id) || indexed(leaf) || t.frames > SIDE - side_used(t.side)) return 0;
+        if (t.id != song[i].id || t.frames != song[i].frames || t.side != song[i].side ||
+            !same(t.name, song[i].name)) changed = 1;
+        copy_track(&song[i], &t);
         lp.song_n++;
     }
     lp.next_id = nxt < 1u ? 1u : (u16)nxt;
-    if (p && *p) {
-        const char* rest = next_line(p, &a, &b);
-        if (rest && b - a > 3 && a[0] == 'a' && a[1] == 't') {
-            q = a + 3;
-            u32 hx, hf;
-            if (take_u(&q, b, &hx) && q < b && *q == ' ' && (++q, take_u(&q, b, &hf)) && hx < lp.song_n) {
-                lp.holding = 1;
-                lp.held_index = (int)hx;
-                lp.held_frame = hf;
-                lp.sel = lp.held_index;
-            }
+    if (*p && *p != '\r' && *p != '\n') {
+        p = next_line(p, &a, &b);
+        if (b - a < 6 || a[0] != 'a' || a[1] != 't' || a[2] != ' ') return 0;
+        q = a + 3;
+        u32 hx, hf;
+        if (!take_u(&q, b, &hx) || q == b || *q++ != ' ' || !take_u(&q, b, &hf) || q != b) return 0;
+        if (hx < lp.song_n && hf < song[hx].frames) {
+            lp.holding = 1;
+            lp.held_index = (int)hx;
+            lp.held_frame = hf;
         }
     }
-    return 1;
+    while (*p == '\r' || *p == '\n') ++p;
+    return p == index_text + bytes;
 }
 
 static int save_index(void) {
@@ -587,18 +591,68 @@ static int is_wav(const char* name) {
     int n = 0;
     while (name[n]) ++n;
     if (n < 5) return 0;
-    return name[n - 4] == '.' && name[n - 3] == 'w' && name[n - 2] == 'a' && name[n - 1] == 'v';
+    return name[n - 4] == '.' && (name[n - 3] | 32) == 'w' &&
+           (name[n - 2] | 32) == 'a' && (name[n - 1] | 32) == 'v';
 }
 
-static void sweep(void) {
+static void say_add(const char* s);
+
+static Album read_album(void) {
+    int before = lp.song_n, changed = 0;
+    lp.song_n = lp.holding = lp.dirty = 0;
+    lp.next_id = 1;
     int got = op1f_list(&op1f_card_long_play, FOLDER, listed, LIST_ROOM);
-    if (got < 0) return;
-    char* p = listed;
-    for (int i = 0; i < got; ++i) {
-        if (is_wav(p) && !leaf_taken(p, -1)) drop_try(p);
-        while (*p) ++p;
-        ++p;
+    if (got < 0) return RETRY;
+    int bytes = op1f_read(&op1f_card_long_play, FOLDER, INDEX, index_text, INDEX_ROOM - 1);
+    if (bytes == OP1F_TOO_LARGE) return BAD_INDEX;
+    if (bytes == OP1F_NO_FILE) {
+        const char* p = listed;
+        char take[LEAF];
+        id_wav(take, lp.rec_id);
+        for (int i = 0; i < got; ++i) {
+            if (same(p, INDEX)) return RETRY;
+            if (is_wav(p) && !(lp.rec_on && same(p, take))) return NO_INDEX;
+            while (*p++) {}
+        }
+    } else {
+        if (bytes < 0) return RETRY;
+        if (!parse_index(bytes, changed)) return BAD_INDEX;
     }
+
+    // A directory listing can be truncated. Only prune when the individual
+    // lookup also says missing, and commit nothing until every check succeeds.
+    int missing = 0;
+    for (int i = lp.song_n - 1; i >= 0; --i) {
+        char leaf[LEAF];
+        leaf_of(&song[i], leaf);
+        FileState state = file_state(leaf);
+        if (state == PRESENT) continue;
+        if (state == READ_ERROR) return RETRY;
+        const char* p = listed;
+        for (int j = 0; j < got; ++j) {
+            if (same(p, leaf)) return RETRY;
+            while (*p++) {}
+        }
+        remove_at(i);
+        ++missing;
+    }
+    if (missing) {
+        lp.holding = 0;
+        lp.dirty = 1;
+        if (!lp.song_n) lp.next_id = 1;
+    } else if (bytes >= 0 || got) write_listing();
+
+    if (!lp.song_n && (missing || before)) say_add("album cleared");
+    else if (missing) {
+        char note[24];
+        char* p = put_u(note, note + sizeof note, missing);
+        put_s(p, note + sizeof note, missing == 1 ? " track missing" : " tracks missing");
+        say_add(note);
+    } else if (lp.album == USB && (changed || before != lp.song_n)) {
+        say_add(before ? "album updated" : "album restored");
+    }
+    lp.notice = add_note[0] != 0;
+    return READY;
 }
 
 static u32 disk_room(void) {
@@ -781,7 +835,13 @@ static int begin_play(int ix, u32 at) {
 static u32 fresh_id(void) {
     u32 id = lp.next_id < 1 ? 1u : lp.next_id;
     for (int n = 0; n < 9999; ++n) {
-        if (!known(id)) return id;
+        if (!known(id)) {
+            char leaf[LEAF];
+            id_wav(leaf, id);
+            FileState state = file_state(leaf);
+            if (state == MISSING) return id;
+            if (state == READ_ERROR) return 0;
+        }
         id = id >= 9999u ? 1u : id + 1u;
     }
     return 0;
@@ -866,7 +926,7 @@ static int name_used(const char* name) {
     i = 0;
     while (name[i] && i < NAME) { t.name[i] = name[i]; ++i; }
     leaf_of(&t, leaf);
-    return leaf_taken(leaf, -1);
+    return file_state(leaf) != MISSING || indexed(leaf);
 }
 
 static void title_track(char* dst, int ver) {
@@ -920,16 +980,21 @@ static void finish_rec(void) {
         lp.rec_on = 0;
         lp.rec_fd = -1;
     }
+    // A take interrupted by MTP can finish on its open handle, but must
+    // never delete or rename by path, or displace a restored track.
+    int keep = !lp.rec_interrupted || (file_state(leaf) == PRESENT && !known(lp.rec_id) &&
+               !indexed(leaf) && lp.wrote <= SIDE - side_used(lp.rec_side));
     if (!lp.wrote) {
-        drop_try(leaf);
+        if (!lp.rec_interrupted) drop_try(leaf);
         op1f_log(3, LOG_FILE, 8, "empty take dropped");
-    } else if (lp.song_n < TRACKS) {
+    } else if (keep && lp.song_n < TRACKS) {
         Track t;
         t.id = (u16)lp.rec_id;
         t.side = (u8)lp.rec_side;
         t.frames = lp.wrote;
         t.fade = 0;
-        choose_take_name(t.name);
+        if (lp.rec_interrupted) t.name[0] = 0;
+        else choose_take_name(t.name);
         if (t.name[0]) {
             char old_leaf[LEAF], new_leaf[LEAF], old_path[PATH], new_path[PATH];
             id_wav(old_leaf, lp.rec_id);
@@ -941,7 +1006,7 @@ static void finish_rec(void) {
         }
         int ix = side_slot(lp.rec_side);
         insert_at(ix, &t);
-        if (lp.next_id < 9999) lp.next_id++;
+        lp.next_id = t.id == 9999 ? 1 : t.id + 1;
         lp.sel = ix;
         lp.pick = nth_of(ix);
         lp.holding = 0;
@@ -951,6 +1016,7 @@ static void finish_rec(void) {
     lp.rec_w = lp.rec_r = lp.play_w = lp.play_r = 0;
     lp.rec_armed = 0;
     lp.rec_paused = 0;
+    lp.rec_interrupted = 0;
     lp.phase = PH_OFF;
     lp.audio_mode = 0;
 }
@@ -981,12 +1047,9 @@ static int drain_rec(void) {
     return 1;
 }
 
-static void flush(const Op1fFrame* now) {
+static void flush(void) {
     u32 w, rd;
-    if (now->disk || !lp.rec_on) {
-        if (!now->disk && !lp.rec_on) lp.phase = PH_OFF;
-        return;
-    }
+    if (!lp.rec_on) { lp.phase = PH_OFF; return; }
     if (!drain_rec()) { finish_rec(); return; }
     w = lp.rec_w;
     rd = lp.rec_r;
@@ -1047,11 +1110,12 @@ static void begin_name(void) {
     lp.edit_at = 0;
     lp.edit_on = 0;
     lp.edit_turned = 0;
+    add_note[0] = 0;
     lp.ui = UI_NAME;
 }
 
-static int commit_name(void) {
-    if (lp.sel < 0 || lp.sel >= (int)lp.song_n) { lp.ui = UI_MAIN; return 0; }
+static void commit_name(void) {
+    if (lp.sel < 0 || lp.sel >= (int)lp.song_n) { lp.ui = UI_MAIN; return; }
     char tmp[NAME + 1];
     int i = 0, j = 0;
     while (i < NAME && edit_text[i] == ' ') ++i;
@@ -1064,21 +1128,21 @@ static int commit_name(void) {
     char old_leaf[LEAF], new_leaf[LEAF];
     leaf_of(&song[lp.sel], old_leaf);
     leaf_of(&next, new_leaf);
-    if (same(old_leaf, new_leaf)) { lp.ui = UI_MAIN; return 1; }
-    if (leaf_taken(new_leaf, lp.sel)) {
-        op1f_log(3, LOG_FILE, 5, "name used");
-        return 0;
+    if (same(old_leaf, new_leaf)) { lp.ui = UI_MAIN; return; }
+    FileState state = file_state(new_leaf);
+    if (state != MISSING || indexed(new_leaf)) {
+        say_add(state == READ_ERROR ? "read error" : "name already used");
+        return;
     }
     char old_path[PATH], new_path[PATH];
     if (!track_path(old_leaf, old_path) || !track_path(new_leaf, new_path) || !STOCK_RENAME(old_path, new_path)) {
-        op1f_log(3, LOG_FILE, 3, "name stayed");
-        return 0;
+        say_add("name not saved");
+        return;
     }
     copy_track(&song[lp.sel], &next);
     lp.title_track_id = -1;
     lp.dirty = 1;
     lp.ui = UI_MAIN;
-    return 1;
 }
 
 static void insert_at(int ix, const Track* t) {
@@ -1417,7 +1481,7 @@ static void add_finish(void) {
     }
     ix = side_slot(lp.cur_side);
     insert_at(ix, &t);
-    if (lp.next_id < 9999) lp.next_id++;
+    lp.next_id = t.id == 9999 ? 1 : t.id + 1;
     lp.sel = ix;
     lp.pick = nth_of(ix);
     if (lp.pick < 0) lp.pick = 0;
@@ -1555,7 +1619,7 @@ static int edge(u32 count, u32& seen) {
     return changed;
 }
 
-static void apply_deck(const Op1fFrame* now) {
+static void apply_deck(void) {
     static int seen_turn, seen_press, seen_arrow, seen_yel, seen_red;
     static u32 last1, last2, last3, last4, last_name, last_delete;
     static u32 seen_red_short, seen_stop_btn, seen_yel_press, seen_blue_press;
@@ -1573,12 +1637,21 @@ static void apply_deck(const Op1fFrame* now) {
     int rec_edge = edge(lp.red_short, seen_red_short);
     int yel_edge = edge(lp.g_yel_press, seen_yel_press);
     int stop = edge(lp.g_stop_btn, seen_stop_btn) | edge(lp.g_blue_press, seen_blue_press);
-    if (now->disk || (lp.help_held && !stop)) return;
+    if (lp.album != READY || (lp.help_held && !stop)) return;
+    if (lp.notice) {
+        // Consume the whole frame, including the T1 that would normally flip.
+        if (t1 && lp.was_shown && !lp.help_held) {
+            add_note[0] = 0;
+            lp.notice = 0;
+        }
+        return;
+    }
     if (lp.ui == UI_NAME) {
         int click = dpress || yel_edge;
         int spin = dturn + dyel;
+        if (t1 || t2 || stop || click || spin) add_note[0] = 0;
         if (t2 || stop) { lp.ui = UI_MAIN; lp.edit_on = 0; }
-        else if (t1) { if (!commit_name()) say_add("name not saved"); }
+        else if (t1) commit_name();
         else if (click) {
             if (!lp.edit_on) lp.edit_on = 1;
             else if (lp.edit_turned && lp.edit_at + 1 < NAME) ++lp.edit_at;
@@ -1689,10 +1762,47 @@ static void meter_tick(void) {
 
 #include "display.h"
 
-static void step_rec(const Op1fFrame* now) {
-    if (now->disk) { arm(NEXT_FLUSH); return; }
+static void step_rec(void) {
     if (!drain_rec()) { arm(NEXT_FLUSH); return; }
     if (lp.wrote >= lp.max_take) arm(NEXT_FLUSH);
+}
+
+static void park_for_usb(void) {
+    lp.album = USB;
+    lp.rec_listen = lp.rec_meter = 0;
+    lp.audio_mode = lp.blank_groove = 0;
+    lp.rec_armed = lp.rec_trig = lp.rec_live = 0;
+    if (lp.phase == PH_PLAY) arm(NEXT_OFF);
+    if (lp.phase == PH_REC) arm(NEXT_FLUSH);
+    lp.rec_interrupted = lp.rec_on;
+    if (lp.add_run) add_stop(1); // Close only: the computer owns the names.
+    lp.ui = UI_MAIN;
+    lp.ask = lp.add_album = lp.side_pending = 0;
+    lp.pose = REST;
+    lp.destination = HOME;
+    lp.cue_at = -1;
+    deck.speed = deck.arm = deck.height = deck.lever = deck.hand = 0;
+}
+
+static void refresh_album(void) {
+    // A second USB visit without changes must not dismiss a pending notice.
+    if (!lp.notice) add_note[0] = 0;
+    lp.album = read_album();
+    if (lp.album != READY) {
+        lp.notice = 0;
+        add_note[0] = 0;
+        lp.song_n = lp.holding = 0;
+        if (lp.rec_on) {
+            STOCK_FILE_SHUT(lp.rec_fd);
+            lp.rec_fd = -1;
+            lp.rec_on = lp.rec_paused = lp.rec_interrupted = 0;
+            lp.phase = PH_OFF;
+        }
+    }
+    if (!lp.song_n) lp.cur_side = 0;
+    lp.pick = lp.window = 0;
+    lp.sel = side_nth(lp.cur_side, 0);
+    lp.title_track_id = -1;
 }
 
 extern "C" void long_play_open(void) OP1F_NAMED("long_play_open");
@@ -1707,7 +1817,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     if (now->bytes < 40) return;
     if (!lp.said_version) {
         lp.said_version = 1;
-        op1f_log(3, LOG_FILE, 1, "version 143");
+        op1f_log(3, LOG_FILE, 1, "version 144");
     }
     if (!lp.ring) lp.ring = op1f_memory(&op1f_card_long_play, ASK_RING);
     if (!lp.asked) {
@@ -1735,43 +1845,37 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
         if (!op1f_page_show(&op1f_card_long_play, lp.document, OP1F_PAGE_STAYS)) long_play_open();
         lp.com_quick = 1;
     }
-    if (!lp.loaded && !now->disk && lp.phase == PH_OFF) {
-        if (load_index()) { sweep(); write_listing(); }
-        else {
-            lp.song_n = 0;
-            lp.next_id = 1;
-            lp.holding = 0;
-            op1f_log(3, LOG_FILE, 16, "list ignored");
-        }
-        clamp_sel();
-        lp.loaded = 1;
+    if (now->disk && lp.album != USB) park_for_usb();
+    if (lp.phase == PH_WAIT && quiet()) settle();
+    if (now->disk || (lp.album == USB && lp.phase == PH_WAIT)) {
+        apply_deck(); // consume key edges without acting on them
+        lp.was_shown = 0;
+        return;
     }
-    if (lp.drop_wait && !now->disk) {
-        lp.drop_wait = 0;
-        drop_try(drop_name);
-    }
+    if (lp.album == STARTUP || lp.album == USB || (lp.album == RETRY && shown && !lp.was_shown))
+        refresh_album();
     if (lp.was_shown && !shown && !lp.rec_on) {
         if (lp.pose == PLAYING) lift_needle();
         else if (lp.pose == GAP || lp.destination == SONG) stop_pressed();
     }
     lp.was_shown = shown;
-    if (lp.phase == PH_WAIT && quiet()) settle();
+    if (lp.notice) lp.blue_down = lp.red_down = 0;
     if (lp.blue_down && !lp.blue_fired && op1f_ms() - lp.blue_at >= (u32)HOLD_MS) {
         lp.blue_fired = 1;
-        if (shown && !now->disk && lp.ui == UI_MAIN && !lp.rec_on) flip_side();
+        if (shown && lp.album == READY && lp.ui == UI_MAIN && !lp.rec_on) flip_side();
     }
     if (lp.red_down && !lp.red_fired && op1f_ms() - lp.red_at >= (u32)HOLD_MS) {
         lp.red_fired = 1;
-        if (shown && !now->disk) {
+        if (shown && lp.album == READY) {
             if (lp.ui == UI_LEVEL) lp.ui = UI_MAIN;
             else open_level();
         }
     }
-    if (lp.ui == UI_LEVEL && (!shown || now->disk)) lp.ui = UI_MAIN;
-    if (lp.add_run && (!shown || now->disk)) add_stop(0);
-    if (lp.ui == UI_ADD && (!shown || now->disk)) { lp.add_album = 0; lp.ui = UI_MAIN; }
-    apply_deck(now);
-    if (lp.add_run && shown && !now->disk) add_step();
+    if (lp.ui == UI_LEVEL && !shown) lp.ui = UI_MAIN;
+    if (lp.add_run && !shown) add_stop(0);
+    if (lp.ui == UI_ADD && !shown) { lp.add_album = 0; lp.ui = UI_MAIN; }
+    apply_deck();
+    if (lp.add_run && shown) add_step();
     {
         int tuning = lp.ui == UI_LEVEL;
         lp.trig_peak = TRIG_PEAK[lp.rec_level < 0 ? 0 : (lp.rec_level > 7 ? 7 : lp.rec_level)];
@@ -1788,10 +1892,10 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
             if (lp.rec_armed && lp.pose == CUE) { say_add("no room"); stop_pressed(); }
         }
     }
-    if (lp.phase == PH_REC) step_rec(now);
+    if (lp.phase == PH_REC) step_rec();
     else if (lp.phase == PH_PLAY) { fill(); follow(); }
-    else if (lp.phase == PH_FLUSH) flush(now);
-    if (lp.dirty && !now->disk && lp.phase != PH_REC) {
+    else if (lp.phase == PH_FLUSH) flush();
+    if (lp.dirty && lp.album == READY && lp.phase != PH_REC) {
         if (save_index()) lp.dirty = 0;
     }
     if (lp.document) {

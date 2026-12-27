@@ -2,8 +2,8 @@
  "about": "What a build of this repository gives: the size and the SHA-256 of each pack file. build.py holds its results and the files at the top to these, and its option --update writes them anew after a change that is meant to change a pack.",
  "files": {
   "long play.pack": {
-   "bytes": 40367,
-   "sha256": "007eb5209547e57cf047434ff6abf7320a483a49845997bbfe0256f87169c2c6"
+   "bytes": 42271,
+   "sha256": "1448f2f8683ab453931824a4929c6f5005c541d2d814790de096e66186799bec"
   },
   "guitar chords.pack": {
    "bytes": 25353,

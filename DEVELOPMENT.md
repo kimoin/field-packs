@@ -83,7 +83,7 @@ Only the display thread opens and streams WAV files. Takes and imports append to
 
 ### Testing a change
 
-Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/emulator/docs/emulator.md) with the matching `base.pack` and the new `long play.pack` in `user/pk/`. Use disposable recordings. Startup can remove WAVs not in the index.
+Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/emulator/docs/emulator.md) with the matching `base.pack` and the new `long play.pack` in `user/pk/`. Use disposable recordings.
 
 - Capture frames with `--frames 5` when opening from Settings, holding COM and tapping COM to return. Also check LP → synth → COM → hold COM: the hold must land on the stock album, not the synth. With the arm at rest and short titles, the first Long Play frame should match the settled page pixel for pixel. No controls should appear on the previous screen.
 - Browse while playing. The triangle stays with the playing song. Only the selected title should scroll, once, if it exceeds 134 pixels. Move away and back to replay it. Check that the bracket, triangle and duration stay clear of the text.
@@ -91,6 +91,9 @@ Use an [isolated emulator disk](https://github.com/LaP0573/open-field/blob/main/
 - Play two consecutive cuts. Listen for a silent one-second gap with the needle down. Check the runout and that a flip waits for the platter to stop. Check frame timing during travel.
 - Record manually, pause, resume and play on another page. Try auto with a sharp first note. Inspect the saved stereo WAV for its attack, duration and sample rate.
 - Copy from the tape clipboard and both album sides. Rename, cancel a deletion, then confirm one. Restart to check persistence. Verify the 48-cut limit and a full side.
+- Open MTP with Shift + COM, then T4. Remove one WAV from the test folder, eject with T4 and check both sides, remaining time and `tracks.txt`. Repeat with all WAVs gone and with an empty folder. Restart to confirm the tracks stay gone.
+- Leave the change notice up for five seconds, switch to synth and return. The notice should still be there. Press T1 once to clear it without flipping sides, then again to flip.
+- Remove or damage `album.txt` with WAVs still present. Check the restore prompt, try recording and verify the files haven't changed. Restore the whole backup over MTP and play a track without restarting. Unlisted WAVs must survive startup, import, recording and rename.
 
 ## Preparing a release
 

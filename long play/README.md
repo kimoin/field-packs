@@ -8,7 +8,7 @@ A two-sided record player for the **OP-1 field**. Record a live set, import a tr
 
 ## Install
 
-Version **143** · **40,367 bytes** · OP-1 field OS **1.7.3** · built and tested with [open-field 0.51](https://lap0573.github.io/open-field/) (base 77).
+Version **144** · **42,271 bytes** · OP-1 field OS **1.7.3** with [open-field](https://lap0573.github.io/open-field/).
 
 1. Back up your music. You'll need open-field and its `base.pack` installed first. The original firmware alone can't run packs.
 2. Open [long play.pack](../long%20play.pack) and choose **Download raw file**. In USB disk mode, copy it into **packs**, next to **base.pack**. If you're updating, replace the old copy.
@@ -22,9 +22,13 @@ When the arm is home, press **play**. The platter spins up, the arm swings acros
 
 ## Keep your music safe
 
-Each track is a 44.1 kHz, 16-bit stereo WAV. In USB disk mode, copy the whole **long play** folder to your computer, including `album.txt`. Do this before updating or removing the pack.
+Before updating or removing the pack, wait for the arm to park. In USB mode, copy the whole **long play** folder to your computer. Each track is a 44.1 kHz, 16-bit stereo WAV. `album.txt` stores the sides and playing order. `tracks.txt` is a readable copy of the list.
 
-**Don't add or rename WAVs in that folder.** Long play can delete WAVs missing from its index on startup. Hold **shift** and press **T2** at rest to import music from tape or the regular album.
+Long Play checks the folder when you eject from MTP or restart. Missing WAVs drop off the list and free up time on their side. An empty folder leaves both sides blank. Press **T1 (ok)** to dismiss the change notice.
+
+Extra WAVs stay on disk but don't appear as tracks. Rename on the unit and use **shift + T2** to import from tape or the regular album.
+
+**To restore a backup**, copy `album.txt` and its WAVs back together before ejecting. If the index is missing or unreadable, back up any remaining WAVs first. Long Play won't record over them while it waits for the index.
 
 To uninstall, remove only `long play.pack` from **packs** and restart. If the unit won't start normally, hold **help** while switching it on until the first screen appears. That skips packs for one boot so you can remove the file in disk mode.
 

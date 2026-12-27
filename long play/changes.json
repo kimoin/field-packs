@@ -1,6 +1,17 @@
 {
   "changes": [
     {
+      "version": 144,
+      "date": "2026-12-28",
+      "items": [
+        "First stable release. The recording format is unchanged from beta 143.",
+        "Long Play refreshes both sides after MTP and at startup. Deleted tracks disappear and their time is free again.",
+        "Album changes stay on screen until you press T1 (ok). A blank side invites you to import or record a track.",
+        "WAVs outside the track list are left alone. If the index is missing or unreadable, Long Play asks you to restore album.txt.",
+        "The shorter manual has eight chapters, each designed to fit on one OP-1 field screen."
+      ]
+    },
+    {
       "version": 143,
       "date": "2026-12-28",
       "items": [

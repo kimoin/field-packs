@@ -67,8 +67,8 @@ With the arm home, pick a track with `ochre`, then hold `shift`.
 
 ## Back up
 
-Wait for the arm to park. In USB disk mode, copy the **long play** folder with **album.txt** and all the WAVs.
+Park the arm. In USB mode, copy the whole **long play** folder. Restore **album.txt** and the WAVs together.
 
-Each track is a stereo WAV. **tracks.txt** shows the playing order.
+On eject or restart, missing WAVs drop off the list. Press `T1` (**ok**) to dismiss the notice.
 
-> Don't add or rename WAVs on your computer. Long Play can delete files it doesn't recognise. Use **import** and **rename** on the unit.
+> Extra WAVs stay on disk. Use **import** and **rename** on the unit.

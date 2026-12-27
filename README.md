@@ -6,7 +6,7 @@ Packs for the **OP-1 field** running OS 1.7.3 with [open-field](https://github.c
 
 A two-sided record player. Record a live set, import a track from the album, or put together a side from pieces of tape. Each side holds **25 minutes**.
 
-Version **143** · **40,367 bytes**
+Version **144** · **42,271 bytes**
 
 [About and install](long%20play/README.md) · [Manual](long%20play/manual.md) · [Download](long%20play.pack)
 

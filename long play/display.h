@@ -54,7 +54,7 @@ static void ring_at(int id, int r) {
 
 static void mechanics(int n, u32 used) {
     static int side = -1, count = -1, last_arm = -1, height = -1, handle = -1;
-    if (side != lp.cur_side || count != n) {
+    if (side != lp.cur_side || count != n || (n && lp.title_track_id < 0)) {
         side = lp.cur_side; count = n;
         for (int i = BLUE; i <= B; ++i) op1f_show(part[i], (i & 1) == side);
         // Keep the pressing still while the list scrolls. Sample boundaries
@@ -361,8 +361,15 @@ static void dress(void* canvas) {
     else if (lp.ui != UI_MAIN) panel(canvas);
     else {
         header(canvas, used);
-        buttons(canvas);
         track_rows(canvas, focus);
+        if (lp.album != READY) {
+            text(canvas, 250, 77, lp.album == RETRY ? "read error" :
+                 lp.album == NO_INDEX ? "index missing" : "index unreadable", POPPY);
+            text(canvas, 250, 105, lp.album == RETRY ? "reopen long play" : "restore album.txt", IVORY);
+            return;
+        }
+        if (lp.notice) strip(canvas, "ok", "", "", "");
+        else buttons(canvas);
         if (lp.rec_armed || lp.rec_on) {
             char mode[12];
             record_mode(mode);
@@ -370,11 +377,16 @@ static void dress(void* canvas) {
             if (!lp.rec_on && lp.rec_auto) meter(canvas, 185);
         } else if (!n && lp.pose == REST) {
             text(canvas, 250, 77, "blank side", IVORY);
-            text(canvas, 250, 105, "shift import", ASH);
-            text(canvas, 250, 128, "press rec", ASH);
+            text(canvas, 250, 105, "import or", ASH);
+            text(canvas, 250, 128, "record a track", ASH);
         }
     }
-    if (add_note[0] && op1f_ms() - lp.add_note_at < 2500u) {
+    if (add_note[0] && (lp.notice || op1f_ms() - lp.add_note_at < 2500u)) {
+        if (lp.ui == UI_NAME) {
+            op1f_paint_box(canvas, 0, 148, 480, 40, BLACK);
+            centre(canvas, 240, 161, add_note, POPPY);
+            return;
+        }
         op1f_paint_box(canvas, 240, 148, 240, 40, BLACK);
         text(canvas, 250, 159, add_note, POPPY);
     }
