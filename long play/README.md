@@ -26,7 +26,7 @@ Before updating or removing the pack, wait for the arm to park. In USB mode, cop
 
 Long Play checks the folder when you eject from MTP or restart. Missing WAVs drop off the list and free up time on their side. An empty folder leaves both sides blank. Press **T1 (ok)** to dismiss the change notice.
 
-Extra WAVs stay on disk but don't appear as tracks. Rename on the unit and use **shift + T2** to import from tape or the regular album.
+Long Play can't load WAVs you add from a computer. They stay on disk but don't appear as tracks. **Import** (**shift + T2**) only copies from the tape clipboard or the regular album. Rename tracks on the unit, because a WAV renamed on the computer counts as missing.
 
 **To restore a backup**, copy `album.txt` and its WAVs back together before ejecting. If the index is missing or unreadable, back up any remaining WAVs first. Long Play won't record over them while it waits for the index.
 

@@ -71,4 +71,4 @@ Park the arm. In USB mode, copy the whole **long play** folder. Restore **album.
 
 On eject or restart, missing WAVs drop off the list. Press `T1` (**ok**) to dismiss the notice.
 
-> Extra WAVs stay on disk. Use **import** and **rename** on the unit.
+> WAVs you add from a computer won't show up as tracks. Rename tracks on the unit, not on the computer.
