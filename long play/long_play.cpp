@@ -13,7 +13,7 @@
 // normal or auto and how loud the start must be. Sound there only moves the meter.
 // The same level opens while a take is waiting to start, or while a take is paused.
 // tracks.txt is the list a person reads over MTP. album.txt stays the pack's own index.
-// T2, while stopped, takes a lifted cut or an album side onto the end of the open side.
+// T2, while stopped, plays the chosen track. Shift and T2 imports tape or an album side.
 // A long press of COM on the album enters, and after that a short press returns. A long press
 // in the page goes back to the album. The page also opens from Settings, under PACKS.
 
@@ -149,8 +149,8 @@ struct PlaybackState {
     u32 meter_ms;
     volatile int rec_listen, rec_trig, rec_live, hear_raw, trig_peak, rec_meter;
     int pick;
-    int add_kind, add_run, add_wide, add_ch_n;
-    u32 add_frames, add_done, add_id, add_note_at;
+    int add_kind, add_run, add_wide, add_ch_n, add_album, add_scan;
+    u32 add_frames, add_done, add_from, add_last, add_id, add_note_at;
     volatile u32 shift_held, help_held;
     volatile u32 com_down, com_fired, com_at, com_wait, com_quick;
     void* document;
@@ -1112,7 +1112,7 @@ static void say_add(const char* s) {
     op1f_log(3, LOG_FILE, 41, "%s", add_note);
 }
 
-// Grey while shift: walk the cut along this side. One array swap per step.
+// Ochre while shift: walk the cut along this side. One array swap per step.
 static void move_on_side(int steps) {
     int n = side_count(lp.cur_side);
     if (n < 2 || !steps) return;
@@ -1182,6 +1182,7 @@ static void add_stop(int keep) {
     add_leaf[0] = 0;
     lp.add_run = 0;
     lp.add_kind = 0;
+    lp.add_scan = 0;
     if (!keep && leaf[0]) drop_try(leaf);
 }
 
@@ -1340,7 +1341,7 @@ static void begin_add(int kind) {
         album_name(part, kind == ADD_B);
         named = 1;
     }
-    if (!fits_add(frames)) return;
+    if (kind == ADD_CLIP && !fits_add(frames)) return;
     if (named) {
         lp.add_part = open_part(part);
         if (lp.add_part < 0) {
@@ -1351,11 +1352,11 @@ static void begin_add(int kind) {
     }
     lp.add_frames = frames;
     lp.add_kind = kind;
-    if (!prepare_file()) {
-        if (lp.add_part >= 0) { PART_SHUT(lp.add_part); lp.add_part = -1; }
-        lp.add_kind = 0;
-        say_add("no room");
-    }
+    lp.add_from = kind == ADD_CLIP ? 0 : 0xffffffffu;
+    lp.add_last = 0;
+    lp.add_scan = kind != ADD_CLIP;
+    lp.add_done = 0;
+    lp.add_run = 1;
 }
 
 static short hi_sample(const unsigned char* p) {
@@ -1425,6 +1426,7 @@ static void add_finish(void) {
     add_leaf[0] = 0;
     lp.add_run = 0;
     lp.add_kind = 0;
+    lp.add_scan = 0;
     lp.ui = UI_MAIN;
 }
 
@@ -1434,7 +1436,7 @@ static int add_one(void) {
     int i, c;
     if (n <= 0) return 1;
     if (lp.add_ch_n <= 1) {
-        if (lp.add_part < 0 || !pull_part(lp.add_part, lp.add_done, n, lp.add_wide)) return 0;
+        if (lp.add_part < 0 || !pull_part(lp.add_part, lp.add_from + lp.add_done, n, lp.add_wide)) return 0;
     } else {
         for (i = 0; i < n * 2; ++i) add_acc[i] = 0;
         for (c = 0; c < lp.add_ch_n; ++c) {
@@ -1464,6 +1466,54 @@ static int add_one(void) {
 static void add_step(void) {
     int spins = 0;
     if (!lp.add_run) return;
+    if (lp.add_scan) {
+        while (spins < 32 && lp.add_done < lp.add_frames) {
+            u32 left = lp.add_frames - lp.add_done;
+            int n = left > 512u ? 512 : (int)left;
+            int i;
+            if (lp.add_part < 0 || !pull_part(lp.add_part, lp.add_done, n, 0)) {
+                say_add("nothing there");
+                add_stop(0);
+                return;
+            }
+            for (i = 0; i < n; ++i) {
+                int l = piece[i << 1], r = piece[(i << 1) + 1];
+                u32 at;
+                if (l < 0) l = -l;
+                if (r < 0) r = -r;
+                if (l <= 64 && r <= 64) continue;
+                at = lp.add_done + (u32)i;
+                if (lp.add_from == 0xffffffffu) lp.add_from = at;
+                lp.add_last = at;
+            }
+            lp.add_done += (u32)n;
+            ++spins;
+        }
+        if (lp.add_done < lp.add_frames) return;
+        if (lp.add_from == 0xffffffffu) {
+            say_add("nothing there");
+            add_stop(0);
+            return;
+        }
+        {
+            u32 start = lp.add_from > 4410u ? lp.add_from - 4410u : 0;
+            u32 end = lp.add_last + 1u + 4410u;
+            if (end > lp.add_frames) end = lp.add_frames;
+            lp.add_from = start;
+            lp.add_frames = end - start;
+        }
+        lp.add_done = 0;
+        lp.add_scan = 0;
+        if (!fits_add(lp.add_frames)) {
+            add_stop(0);
+            return;
+        }
+    }
+    if (lp.add_fd < 0 && !prepare_file()) {
+        say_add("no room");
+        add_stop(0);
+        return;
+    }
     while (spins < 8 && lp.add_done < lp.add_frames) {
         if (!add_one()) {
             say_add("no room");
@@ -1560,17 +1610,26 @@ static void apply_deck(const Op1fFrame* now) {
     }
     if (lp.ui == UI_LEVEL) {
         if (dred) rec_mode_turn(dred);
-        if (rec_edge || t4 || t1 || stop) lp.ui = UI_MAIN;
+        if (rec_edge || t1 || stop) lp.ui = UI_MAIN;
         if (stop) stop_pressed();
         return;
     }
     if (lp.ui == UI_ADD) {
-        if (!lp.add_run) {
-            if (t4 || stop) lp.ui = UI_MAIN;
-            else if (t1) begin_add(ADD_CLIP);
-            else if (t2) begin_add(ADD_A);
-            else if (t3) begin_add(ADD_B);
-        }
+        if (lp.add_run) {
+            if (t1 || stop) {
+                add_stop(0);
+                lp.add_album = 0;
+                lp.ui = UI_MAIN;
+                add_note[0] = 0;
+            }
+        } else if (stop) { lp.add_album = 0; lp.ui = UI_MAIN; add_note[0] = 0; }
+        else if (lp.add_album) {
+            if (t4) lp.add_album = 0;
+            else if (t1) begin_add(ADD_A);
+            else if (t2) begin_add(ADD_B);
+        } else if (t4) { lp.ui = UI_MAIN; add_note[0] = 0; }
+        else if (t1) begin_add(ADD_CLIP);
+        else if (t2) lp.add_album = 1;
         return;
     }
     int key = t1 ? 1 : t2 ? 2 : t3 ? 3 : t4 ? 4 : 0;
@@ -1648,7 +1707,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     if (now->bytes < 40) return;
     if (!lp.said_version) {
         lp.said_version = 1;
-        op1f_log(3, LOG_FILE, 1, "version 142");
+        op1f_log(3, LOG_FILE, 1, "version 143");
     }
     if (!lp.ring) lp.ring = op1f_memory(&op1f_card_long_play, ASK_RING);
     if (!lp.asked) {
@@ -1710,7 +1769,7 @@ extern "C" void long_play_frame(const Op1fFrame* now) {
     }
     if (lp.ui == UI_LEVEL && (!shown || now->disk)) lp.ui = UI_MAIN;
     if (lp.add_run && (!shown || now->disk)) add_stop(0);
-    if (lp.ui == UI_ADD && (!shown || now->disk)) lp.ui = UI_MAIN;
+    if (lp.ui == UI_ADD && (!shown || now->disk)) { lp.add_album = 0; lp.ui = UI_MAIN; }
     apply_deck(now);
     if (lp.add_run && shown && !now->disk) add_step();
     {
@@ -1801,18 +1860,16 @@ extern "C" int long_play_input(const Op1fInput* e) {
     if (e->key == (u32)KEY_SHIFT) { lp.shift_held = 1; return OP1F_SEEN; }
     if (e->key == (u32)KEY_HELP) { lp.help_held = 1; return 1; }
     int shifted = e->shift || e->what == (u32)OP1F_DOWN_SHIFT || lp.shift_held;
+    int overlay = lp.ui != UI_MAIN;
     if (e->key == (u32)KEY_T1) {
-        if (shifted) ++lp.g_name;
+        if (shifted && !overlay) ++lp.g_name;
         else ++lp.g_t1;
         return 1;
     }
-    if (e->key == (u32)KEY_T2) {
-        if (!shifted) ++lp.g_t2;
-        return 1;
-    }
+    if (e->key == (u32)KEY_T2) { ++lp.g_t2; return 1; }
     if (e->key == (u32)KEY_T3) { ++lp.g_t3; return 1; }
     if (e->key == (u32)KEY_T4) {
-        if (shifted) ++lp.g_delete;
+        if (shifted && !overlay) ++lp.g_delete;
         else ++lp.g_t4;
         return 1;
     }

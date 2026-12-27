@@ -1,6 +1,18 @@
 {
   "changes": [
     {
+      "version": 143,
+      "date": "2026-12-28",
+      "items": [
+        "At rest, T2 plays the picked track. Hold shift and press T2 to import from the tape clipboard or the stock album.",
+        "Import asks tape or album, then from a or from b. An album side becomes one track, with quiet ends trimmed.",
+        "Hold shift and turn ochre to move a track on this side. Shift and T1 is rename.",
+        "Ready shows cancel. Hold orange for record start mode, and play to test the sound before a take.",
+        "Hold help for press, turn, hold and shift, lined up under the four knobs.",
+        "Each song is called a track. Rec, start, stop, pause and ready replace arm, cut and keep."
+      ]
+    },
+    {
       "version": 142,
       "date": "2026-12-18",
       "items": [

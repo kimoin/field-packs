@@ -108,14 +108,18 @@ static void strip(void* canvas, const char* a, const char* b, const char* c, con
 }
 
 static const char captions[][7] = {
-    "", "flip", "stop", "add", "next", "play", "up", "down", "arm", "time",
-    "level", "keep", "pause", "resume", "down", "cut"
+    "", "flip", "stop", "import", "next", "play", "up", "down", "rec", "time",
+    "mode", "stop", "pause", "resume", "home", "start", "cancel"
 };
 
 static void buttons(void* canvas) {
     if (lp.shift_held && !lp.side_pending) {
-        if (lp.pose == REST && side_count(lp.cur_side))
-            strip(canvas, "name", "", lp.cur_side ? "to a" : "to b", "delete");
+        if (lp.pose == REST) {
+            if (side_count(lp.cur_side))
+                strip(canvas, "rename", "import", lp.cur_side ? "to a" : "to b", "delete");
+            else
+                strip(canvas, "", "import", "", "");
+        }
         return;
     }
     key_map();
@@ -123,32 +127,37 @@ static void buttons(void* canvas) {
 }
 
 static void paint_help(void* canvas) {
-    static const char tap[][5] = {"stop","play","up","arm"};
-    static const char turn[][8] = {"","select","10 sec","trigger"};
+    static const char press[][5] = {"stop","play","up","rec"};
+    static const char turn[][7] = {"","select","cue",""};
+    static const char hold[][5] = {"flip","","","mode"};
+    static const char shifted[][7] = {"rename","import","to b","delete"};
     op1f_paint_box(canvas, 0, 0, 480, 224, BLACK);
-    text(canvas, 159, 12, "long play", IVORY, 3);
+    text(canvas, 159, 6, "long play", IVORY, 3);
     for (int i = 0; i < 4; ++i) {
-        int x = 60 + i*120;
+        int x = 108 + i*108;
         // Fluted encoder cap, with a dark index notch.
-        for (int y = -17; y <= 17; ++y) {
-            int w = 17;
-            while (w*w + y*y > 289) --w;
-            op1f_paint_box(canvas, x-w, 71+y, w*2+1, 1, inks[i]);
+        for (int y = -15; y <= 15; ++y) {
+            int w = 15;
+            while (w*w + y*y > 225) --w;
+            op1f_paint_box(canvas, x-w, 52+y, w*2+1, 1, inks[i]);
         }
-        op1f_paint_box(canvas, x-1, 54, 3, 13, BLACK);
-        centre(canvas, x, 101, tap[i], inks[i]);
-        centre(canvas, x, 123, turn[i], IVORY);
+        op1f_paint_box(canvas, x-1, 37, 3, 11, BLACK);
+        centre(canvas, x, 78, press[i], inks[i]);
+        if (turn[i][0]) centre(canvas, x, 96, turn[i], IVORY);
+        if (hold[i][0]) centre(canvas, x, 114, hold[i], IVORY);
     }
-    centre(canvas, 60, 145, "hold flip", ASH);
-    centre(canvas, 420, 145, "hold level", ASH);
-    // Copied by hand. An initialised array here becomes a memcpy, which this pack cannot call.
-    char line[40];
-    const char* src = "shift at rest: name / to b / delete";
-    int i = 0;
-    while (src[i]) { line[i] = src[i]; ++i; }
-    line[i] = 0;
-    if (lp.cur_side) line[25] = 'a';
-    centre(canvas, 240, 188, line, ASH);
+    text(canvas, 8, 78, "press", ASH);
+    text(canvas, 8, 96, "turn", ASH);
+    text(canvas, 8, 114, "hold", ASH);
+    text(canvas, 8, 132, "shift", ASH);
+    centre(canvas, 216, 132, "move", HONEY);
+    op1f_paint_box(canvas, 24, 154, 432, 2, WAX);
+    centre(canvas, 240, 164, "shift", ASH);
+    for (int i = 0; i < 4; ++i) {
+        const char* word = shifted[i];
+        if (i == 2 && lp.cur_side) word = "to a";
+        centre(canvas, 108 + i*108, 186, word, inks[i]);
+    }
 }
 
 static void meter(void* canvas, int y) {
@@ -159,7 +168,7 @@ static void meter(void* canvas, int y) {
 }
 
 static void record_mode(char* str) {
-    char* p = put_s(str, str+12, lp.rec_auto ? "auto " : "normal");
+    char* p = put_s(str, str+12, lp.rec_auto ? "auto " : "manual");
     if (lp.rec_auto) put_u(p, str+12, lp.rec_level);
 }
 
@@ -183,28 +192,36 @@ static void panel(void* canvas) {
     if (lp.ui == UI_LEVEL) {
         char mode[12];
         record_mode(mode);
-        text(canvas, 250, 21, "trigger", ASH);
+        text(canvas, 250, 21, "record start mode", ASH);
         text(canvas, 250, 55, mode, POPPY, 3);
         for (int i = 0; i < 8; ++i)
             op1f_paint_box(canvas, 250+i*28, 99, 20, 9, lp.rec_auto && i <= lp.rec_level ? POPPY : WAX);
         meter(canvas, 134);
-        text(canvas, 250, 163, "turn red to set", ASH);
-        strip(canvas, "back", "", "", "done");
+        text(canvas, 250, 155, "turn orange to set", ASH);
+        text(canvas, 250, 175, "play to test sound", ASH);
+        strip(canvas, "back", "", "", "");
     } else if (lp.ui == UI_ADD) {
-        text(canvas, 250, 43, lp.cur_side ? "add to b" : "add to a", IVORY, 3);
         if (lp.add_run) {
-            text(canvas, 250, 97, "copying", HONEY);
+            text(canvas, 250, 43, "import track", IVORY, 3);
+            text(canvas, 250, 97, lp.add_scan ? "reading" : "copying", HONEY);
             op1f_paint_box(canvas, 250, 126, 216, 3, WAX);
             int w = (int)divu((lp.add_done >> 5)*216, (lp.add_frames >> 5)+1);
             if (w) op1f_paint_box(canvas, 250, 126, w, 3, HONEY);
+            strip(canvas, "cancel", "", "", "");
+        } else if (lp.add_album) {
+            text(canvas, 250, 43, "stock album", IVORY, 3);
+            text(canvas, 250, 95, "whole album side", ASH);
+            text(canvas, 250, 119, "quiet ends trimmed", ASH);
+            strip(canvas, "from a", "from b", "", "back");
         } else {
-            text(canvas, 250, 95, "lifted cut or", ASH);
-            text(canvas, 250, 119, "stock album side", ASH);
-            strip(canvas, "drop", "album a", "album b", "back");
+            text(canvas, 250, 43, "import track", IVORY, 3);
+            text(canvas, 250, 95, "tape clipboard", ASH);
+            text(canvas, 250, 119, "or stock album", ASH);
+            strip(canvas, "tape", "album", "", "cancel");
         }
     } else {
         char name[NAME+1];
-        marquee(name, name+NAME+1, song[lp.sel].name, 18, 1);
+        marquee(name, name+NAME+1, song[lp.sel].name, 19, 1);
         text(canvas, 250, 44, "delete?", POPPY, 3);
         text(canvas, 250, 96, name, IVORY);
         text(canvas, 250, 123, "cannot undo", ASH);
@@ -214,7 +231,7 @@ static void panel(void* canvas) {
 
 static void header(void* canvas, u32 used) {
     static const char states[][7] = {
-        "free","spin","up","move","hover","down","cue","","gap","runout","end","return","rest","lower","rec"
+        "left","spin","up","move","hover","down","up","","gap","runout","end","return","rest","lower","rec"
     };
     char buf[12];
     const char* status = states[lp.pose];
@@ -223,12 +240,11 @@ static void header(void* canvas, u32 used) {
     int neg = 0;
     if (lp.side_pending) status = "flip";
     else if (lp.pose == CUT || lp.rec_on) {
-        status = lp.rec_paused ? "hold" : "rec";
+        status = lp.rec_paused ? "pause" : "rec";
         value = captured();
         ink = POPPY;
-    } else if (lp.pose == CUE && lp.rec_armed) { status = "arm"; ink = POPPY; }
-    else if (lp.pose == PLAYING || (lp.cue_at >= 0 && !lp.rec_armed && lp.destination != HOME &&
-             (lp.pose == CUE || lp.pose == SPIN || lp.pose == MOVE || lp.pose == HOVER || lp.pose == DROP || lp.pose == LIFT))) {
+    } else if (lp.pose == CUE && lp.rec_armed) { status = "ready"; ink = POPPY; value = 0; }
+    else if (track_clock()) {
         int nth = lp.pose == PLAYING ? nth_of(lp.play_index) : nth_at(lp.cur_side, lp.cue_at);
         int ix = side_nth(lp.cur_side, nth);
         if (lp.pose == PLAYING) {
@@ -350,12 +366,12 @@ static void dress(void* canvas) {
         if (lp.rec_armed || lp.rec_on) {
             char mode[12];
             record_mode(mode);
-            text(canvas, 250, 47 + (n-lp.window)*23, lp.rec_on ? lp.rec_paused ? "paused" : "recording" : mode, POPPY);
+            text(canvas, 250, 47 + (n-lp.window)*23, lp.rec_on ? lp.rec_paused ? "pause" : "rec" : mode, POPPY);
             if (!lp.rec_on && lp.rec_auto) meter(canvas, 185);
-        } else if (!n) {
+        } else if (!n && lp.pose == REST) {
             text(canvas, 250, 77, "blank side", IVORY);
-            text(canvas, 250, 105, "t2 to add a cut", ASH);
-            text(canvas, 250, 128, "red to arm", ASH);
+            text(canvas, 250, 105, "shift import", ASH);
+            text(canvas, 250, 128, "press rec", ASH);
         }
     }
     if (add_note[0] && op1f_ms() - lp.add_note_at < 2500u) {

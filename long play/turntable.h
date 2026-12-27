@@ -251,20 +251,25 @@ static void rec_mode_turn(int delta) {
     lp.rec_level = lp.rec_auto ? mode - 1 : 0;
 }
 
+static int track_clock(void) {
+    return lp.pose == PLAYING || (lp.cue_at >= 0 && !lp.rec_armed && lp.destination != HOME &&
+        (lp.pose == CUE || lp.pose == SPIN || lp.pose == MOVE || lp.pose == HOVER || lp.pose == DROP || lp.pose == LIFT));
+}
+
 // The same action drives a caption and its T key. An empty slot is inert.
-enum Action { NONE, FLIP, STOP, ADD, NEXT, PLAY, UP, DOWN, ARM, CLOCK, LEVEL, KEEP, PAUSE, RESUME, BACK, START };
+enum Action { NONE, FLIP, STOP, ADD, NEXT, PLAY, UP, DOWN, ARM, CLOCK, LEVEL, KEEP, PAUSE, RESUME, BACK, START, CANCEL };
 static Action actions[4];
 static void key_map(void) {
     Action a = STOP, b = NONE, c = NONE, d = NONE;
     int n = side_count(lp.cur_side);
     if (lp.pose == REST && !lp.side_pending) {
-        a = FLIP; b = ADD; c = UP; d = ARM;
+        a = FLIP; b = n ? PLAY : NONE; c = UP; d = ARM;
     } else if (lp.pose == PLAYING) {
         b = lp.pick != nth_of(lp.play_index) ? PLAY : lp.pick + 1 < n ? NEXT : NONE;
-        c = UP; d = CLOCK;
+        c = UP; d = track_clock() ? CLOCK : NONE;
     } else if (lp.pose == CUE) {
-        if (lp.rec_armed) { c = START; d = LEVEL; }
-        else { b = n ? PLAY : NONE; c = lp.cue_at < 0 ? BACK : DOWN; d = CLOCK; }
+        if (lp.rec_armed) { a = CANCEL; c = START; d = LEVEL; }
+        else { b = n ? PLAY : NONE; c = lp.cue_at < 0 ? BACK : DOWN; d = track_clock() ? CLOCK : NONE; }
     } else if (lp.pose == CUT) {
         a = KEEP; c = lp.rec_paused ? RESUME : PAUSE; d = lp.rec_paused ? LEVEL : NONE;
     } else if (lp.pose == RETURN || lp.pose == PARK || lp.pose == CRADLE || lp.side_pending) a = NONE;
@@ -283,10 +288,11 @@ static void controls(int key, int rename, int del, int stop, int yellow, int whi
         return;
     }
     if (lp.shift_held && lp.pose == REST) {
-        if (n && turn) move_on_side(turn);
+        if (key == 2) { add_note[0] = 0; lp.add_album = 0; lp.ui = UI_ADD; return; }
+        if (n && choose) move_on_side(choose);
         if (n && key == 3) toss_side();
-        if (n && (choose || arrow)) {
-            int ix = lp.pick + (arrow ? arrow : choose);
+        if (n && arrow) {
+            int ix = lp.pick + arrow;
             lp.pick = ix < 0 ? 0 : ix >= n ? n - 1 : ix;
         }
         return;
@@ -331,8 +337,8 @@ static void controls(int key, int rename, int del, int stop, int yellow, int whi
     if (yellow && selectable && n && (lp.pose != PLAYING || lp.pick != nth_of(lp.play_index))) act = PLAY;
     switch (act) {
     case FLIP: flip_side(); break;
-    case STOP: case KEEP: stop_pressed(); break;
-    case ADD: add_note[0] = 0; lp.ui = UI_ADD; break;
+    case STOP: case KEEP: case CANCEL: stop_pressed(); break;
+    case ADD: add_note[0] = 0; lp.add_album = 0; lp.ui = UI_ADD; break;
     case NEXT: case PLAY:
         if (act == NEXT) ++lp.pick;
         if (n) seek_to(side_origin(side_nth(lp.cur_side, lp.pick)), SONG);
