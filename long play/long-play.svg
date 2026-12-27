@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="336" viewBox="0 0 480 224" role="img" aria-labelledby="title desc">
   <title id="title">long play · side A</title>
-  <desc id="desc">A turntable with a blue label. The triangle marks Sun on Tape, the song playing. The bracket picks North Pier without interrupting the music.</desc>
+  <desc id="desc">A turntable with a blue label. The triangle marks Sun on Tape, the track playing. The bracket picks North Pier without interrupting the music.</desc>
   <rect width="480" height="224" rx="6" fill="#000"/>
   <g transform="translate(97 105)">
     <circle r="94" fill="#090b10" stroke="#51565c" stroke-width="1.5"/>
@@ -68,7 +68,7 @@
     <g text-anchor="middle">
       <text x="60" y="216" fill="#5e9cc9">stop</text>
       <text x="180" y="216">play</text>
-      <text x="300" y="216" fill="#f4ebd7">lift</text>
+      <text x="300" y="216" fill="#f4ebd7">up</text>
       <text x="420" y="216" fill="#ff5535">time</text>
     </g>
   </g>
